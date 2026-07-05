@@ -1,0 +1,31 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms><!-- tepsi ikonu (NotifyIcon) için -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>padshell.ico</ApplicationIcon>
+    <AssemblyTitle>PadShell</AssemblyTitle>
+    <Product>PadShell</Product>
+    <Version>1.0.0</Version>
+    <Description>Control Windows entirely with a game controller — console-style desktop.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WinForms'un örtük global using'leri WPF tipleriyle (Brush, Application)
+         çakışıyor; tepsi servisi bu ad alanlarını kendi takma adlarıyla kullanır -->
+    <Using Remove="System.Drawing" />
+    <Using Remove="System.Windows.Forms" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FlaUI.UIA3" Version="5.0.0" />
+    <PackageReference Include="HidSharp" Version="2.6.4" />
+    <PackageReference Include="Vortice.XInput" Version="3.8.3" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,19 @@
+<Window x:Class="PadShell.QuickMenuWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="PadShell Quick Menu"
+        WindowStyle="None" AllowsTransparency="True" Background="#99000000"
+        Topmost="True" ShowInTaskbar="False" ShowActivated="False"
+        Focusable="False" ResizeMode="NoResize">
+    <Grid>
+        <!-- Radyal dilimler kod tarafında yerleştirilir -->
+        <Canvas x:Name="RootCanvas" Width="420" Height="420"
+                HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Ellipse Width="120" Height="120" Canvas.Left="150" Canvas.Top="150"
+                     Fill="#EE1B1B22" Stroke="#33FFFFFF" StrokeThickness="1"/>
+            <TextBlock x:Name="CenterLabel" Width="120" Canvas.Left="150" Canvas.Top="192"
+                       TextAlignment="Center" FontSize="15" FontWeight="Bold" Foreground="White"
+                       TextWrapping="Wrap"/>
+        </Canvas>
+    </Grid>
+</Window>
