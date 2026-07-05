@@ -111,8 +111,8 @@ C# / .NET 10 · WPF · [FlaUI](https://github.com/FlaUI/FlaUI) (UI Automation) �
   Windows Hello), or a hardware controller-to-USB-HID adapter.
 - If Steam is running it may capture the **PS button**; disable Steam's PlayStation
   controller support if there's a conflict.
-- DualShock/DualSense require connecting **directly** (not through DS4Windows' HidHide),
-  or DS4Windows in **Xbox 360 (X360)** output mode.
+- DualShock/DualSense require DS4Windows for work on games
+- Xbox dont require DS+Windows
 
 ## 📄 License
 
