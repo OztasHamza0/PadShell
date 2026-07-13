@@ -7,9 +7,13 @@ PadShell lets you navigate Windows, click buttons, type, switch windows and mana
 the system entirely with an Xbox or PlayStation controller. When you launch a game,
 it steps completely out of the way so the controller signal goes straight to the game.
 
+And when that game is a racing game, PadShell turns the pad itself into a
+**[steering wheel](#-motion-steering)** — you grab it and turn it, and the car turns with it.
+
 > **TR:** Windows'u tamamen bir oyun koluyla yönet — konsol gibi. Klavye/fare gerekmez,
 > TV'ye bağlı bir bilgisayar için idealdir. Oyun açıldığında PadShell kenara çekilir,
-> kol sinyali doğrudan oyuna gider.
+> kol sinyali doğrudan oyuna gider. Yarış oyunlarında ise kolun kendisi
+> **direksiyona** dönüşür: kolu çevirirsin, araba döner.
 
 ---
 
@@ -35,10 +39,58 @@ it steps completely out of the way so the controller signal goes straight to the
 - **Media & system shortcuts** — hold **Select**: LT/RT = volume, LB/RB = track,
   A = play/pause, B = mute, X = show desktop, Y = task view.
 - **Alt-Tab** — hold LB + tap RB.
+- **Motion steering** — hold the pad like a wheel and turn it; the car turns with it.
+  A **true absolute angle**, not the usual gyro-rate trick. [Details below.](#-motion-steering)
 - **Game library** — scans installed **Steam / Epic** games and any folder of cracked
   games, then launches them from the controller. Games remember their mode.
 - **Profiles, themes, languages** — multiple profiles, dark/light theme,
   Turkish/English UI, button remapping, per-app mode rules, tray icon, auto-start.
+
+---
+
+## 🏎️ Motion steering
+
+Driving an F1 game with a thumbstick is miserable. So PadShell reads the DualShock 4's
+motion sensors, works out **how far you have physically turned the pad**, and feeds that
+angle to a **virtual Xbox 360 pad** as left-stick X. The game just sees an ordinary
+controller — there is nothing to configure in-game.
+
+The hard part is that it is a **real, absolute angle**:
+
+- **Hold the pad turned and the car stays turned.** Almost every gyro-to-stick tool out
+  there maps angular *velocity* to the stick, so the moment you stop moving the pad the car
+  straightens out by itself. Here the angle is what matters, exactly like a real wheel.
+- **Turn past 180°** if you want. No 90° flip, no wrap-around.
+- **Tilt the pad and the steering does not move.** Lean it forward, sideways, lift it off
+  your lap — only rotation *about your wheel axis* counts; everything else is thrown away.
+- **The zero point cannot drift.** While you are only turning the wheel, gravity gives the
+  true angle, so any error the gyro built up is erased. Set the pad down, pick it up again,
+  and it comes back to where it was.
+
+### Using it
+
+1. Open the **Racing** page and press **Calibrate**. Four steps, each advancing on its own —
+   just do what the screen says. It measures *your* rotation axis, *your* zero, and how far
+   *your* wrists actually turn, then sets full lock to that. A bad sweep is rejected, not
+   silently accepted.
+2. Pick your game in the profile list and tick **auto-enable**. Steering now switches itself
+   on when the game comes to the front, and off when you leave it.
+3. Drive. If it ever feels off-centre, hold the pad straight and **click the touchpad** —
+   instant recenter. (The touchpad is not an Xbox button, so it never reaches the game.)
+
+### Per-game feel
+
+| Setting | What it does |
+|---|---|
+| **Full lock** | How far *you* physically turn to reach 100% steering. Wrists only go so far — set it to what is comfortable (F1 is happy around 60–90°). |
+| **Deadzone** | Dead band around centre, so a shaky hand does not weave the car. |
+| **Expo** | Softer near centre, sharper at the ends. |
+| **Anti-deadzone** | Most games ignore the first ~10% of stick travel. This reclaims it — so the wheel bites the instant you turn. Use this **or** the game's own deadzone setting, never both. |
+| **Gravity lock** | Keeps the zero point from drifting. Leave it on. |
+| **Haptics** | The pad buzzes more the further you are from centre, with a click as you cross it. Feel, not force feedback — the pad's motors physically **cannot** push a wheel back to centre. |
+
+**Requires [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases)** (it provides the
+virtual pad). Everything else in PadShell works without it.
 
 ---
 
@@ -58,6 +110,8 @@ it steps completely out of the way so the controller signal goes straight to the
 3. Plug in a controller. For PlayStation pads, connect directly (USB/Bluetooth) —
    no DS4Windows required.
 4. (Optional, for a TV box) Settings → **Start with Windows** + **Start minimized to tray**.
+5. (Optional, for racing) Install [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases),
+   then see [Motion steering](#-motion-steering).
 
 ### Controls at a glance
 
@@ -72,6 +126,7 @@ it steps completely out of the way so the controller signal goes straight to the
 | Hold **PS** | Radial quick menu (works in games) |
 | Hold **Select** + LT/RT · LB/RB · A/B/X/Y | Volume · track · media/system |
 | Hold **Select + Start** (1s) | Toggle Desktop / Game mode |
+| **Touchpad** (while steering) | Recenter the wheel |
 
 The full, controller-symbol-aware guide is inside the app (**Controls Guide** tab).
 
@@ -99,7 +154,15 @@ dotnet publish PadShell/PadShell.csproj -c Release -r win-x64 --self-contained \
 
 C# / .NET 10 · WPF · [FlaUI](https://github.com/FlaUI/FlaUI) (UI Automation) ·
 [Vortice.XInput](https://github.com/amerkoleci/Vortice.Windows) ·
-[HidSharp](https://www.zer7.com/software/hidsharp) (PlayStation HID) · Win32 `SendInput`.
+[HidSharp](https://www.zer7.com/software/hidsharp) (PlayStation HID, IMU and rumble) ·
+[ViGEm](https://github.com/nefarius/ViGEm.NET) (virtual pad for steering) ·
+Win32 `SendInput`.
+
+Steering maths lives in `Services/SteeringService.cs`: a Mahony filter fuses gyro and
+accelerometer into a quaternion, a swing-twist decomposition about the measured wheel axis
+extracts the steering and throws away the tilt, a zero-rate update kills the gyro's bias, and
+a gravity lock pins the zero point so it cannot drift. The file explains *why* each piece is
+there — every one of them exists because a measured failure demanded it.
 
 ---
 
@@ -111,8 +174,11 @@ C# / .NET 10 · WPF · [FlaUI](https://github.com/FlaUI/FlaUI) (UI Automation) �
   Windows Hello), or a hardware controller-to-USB-HID adapter.
 - If Steam is running it may capture the **PS button**; disable Steam's PlayStation
   controller support if there's a conflict.
-- DualShock/DualSense require DS4Windows for work on games
-- Xbox dont require DS+Windows
+- **Xbox pads** work in games as-is. **DualShock / DualSense** are read natively by PadShell,
+  but a game that only speaks XInput still needs something to present the pad as an Xbox one —
+  DS4Windows, or Steam Input. PadShell itself does this while **steering mode** is on (that is
+  what the virtual pad is), so for a racing game you do not need DS4Windows at all. If you run
+  both at once they will fight over the pad's rumble; close DS4Windows before racing.
 
 ## 📄 License
 
