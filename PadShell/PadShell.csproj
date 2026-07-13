@@ -11,8 +11,8 @@
     <ApplicationIcon>padshell.ico</ApplicationIcon>
     <AssemblyTitle>PadShell</AssemblyTitle>
     <Product>PadShell</Product>
-    <Version>1.0.0</Version>
-    <Description>Control Windows entirely with a game controller — console-style desktop.</Description>
+    <Version>1.1.0</Version>
+    <Description>Control Windows entirely with a game controller — console-style desktop, with motion steering.</Description>
   </PropertyGroup>
 
   <ItemGroup>
