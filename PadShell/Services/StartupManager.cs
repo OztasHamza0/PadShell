@@ -24,7 +24,9 @@ public static class StartupManager
         {
             string exePath = Environment.ProcessPath
                 ?? throw new InvalidOperationException("Exe yolu belirlenemedi.");
-            key.SetValue(ValueName, $"\"{exePath}\"");
+            // --minimized: Windows açılışında tepsiye küçültülmüş başla (pencere açılmaz).
+            // Böylece masaüstü/DWM hazır olmadan açılan boş/siyah pencere sorunu da olmaz.
+            key.SetValue(ValueName, $"\"{exePath}\" --minimized");
         }
         else
         {

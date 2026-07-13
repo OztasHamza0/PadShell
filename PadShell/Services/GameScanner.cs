@@ -5,7 +5,7 @@ using Microsoft.Win32;
 
 namespace PadShell.Services;
 
-public sealed record GameInfo(string Name, string ProcessName, string ExePath);
+public sealed record GameInfo(string Name, string ProcessName, string ExePath, string AppId = "");
 
 /// <summary>
 /// Sistemdeki kurulu oyunları bulur — AMD/NVIDIA yazılımlarının yaptığı gibi
@@ -17,13 +17,23 @@ public sealed record GameInfo(string Name, string ProcessName, string ExePath);
 /// </summary>
 public static class GameScanner
 {
-    // Ana oyun exe'si sayılmayacak yardımcı/kurulum çalıştırılabilirleri.
-    // Dar tutuldu — çok geniş filtre gerçek oyun exe'lerini eliyordu.
+    // Ana oyun exe'si sayılmayacak yardımcı/kurulum/launcher çalıştırılabilirleri.
     private static readonly string[] JunkExe =
     {
-        "vcredist", "vc_redist", "dxsetup", "dxwebsetup", "dotnetfx", "oalinst",
-        "crashhandler", "crashreport", "crashpad", "uninstall", "unins000",
-        "easyanticheat_setup", "battleye_launcher", "activationui"
+        "vcredist", "vc_redist", "dxsetup", "dxwebsetup", "dotnetfx", "oalinst", "directx",
+        "crashhandler", "crashreport", "crashpad", "uninstall", "unins000", "unins",
+        "easyanticheat_setup", "battleye_launcher", "activationui", "activation",
+        // launcher / kurulum / servis / araç exe'leri (ana oyun değil)
+        "installer", "setup", "social-club", "socialclub", "vconsole", "benchmark",
+        "helper", "touchup", "cleanup", "prereq", "redist", "modmanager",
+        "eac", "battleye", "anticheat", "webhelper", "reportclient"
+    };
+
+    // İçinde oyun exe'si aranmayacak alt klasörler (kurulum/dağıtım/launcher içerikleri)
+    private static readonly string[] JunkDirs =
+    {
+        "redistributable", "redistributables", "_commonredist", "commonredist", "redist",
+        "directx", "vcredist", "dotnet", "_redist", "launcher", "_installer", "support"
     };
 
     public static List<GameInfo> Scan()
@@ -32,6 +42,43 @@ public static class GameScanner
         try { ScanSteam(games); } catch { }
         try { ScanEpic(games); } catch { }
         return games.Values.OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    /// <summary>Steam kurulum klasörünü registry'den bulur (yoksa null).</summary>
+    public static string? GetSteamPath() =>
+        Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) as string
+        ?? Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath", null) as string;
+
+    /// <summary>
+    /// Steam appid'sine ait dikey kapak görselini (600x900) bulur. Steam iki farklı
+    /// düzen kullanmıştır: yeni <c>librarycache\&lt;appid&gt;\library_600x900*.jpg</c>
+    /// ve eski <c>librarycache\&lt;appid&gt;_library_600x900.jpg</c>. İkisi de denenir.
+    /// </summary>
+    public static string? ResolveSteamCover(string appId)
+    {
+        if (string.IsNullOrWhiteSpace(appId)) return null;
+        string? steam = GetSteamPath();
+        if (string.IsNullOrEmpty(steam)) return null;
+
+        string cacheRoot = Path.Combine(steam, "appcache", "librarycache");
+
+        // Yeni düzen: her oyunun kendi alt klasörü
+        string dir = Path.Combine(cacheRoot, appId);
+        if (Directory.Exists(dir))
+        {
+            try
+            {
+                string? m = Directory.EnumerateFiles(dir, "library_600x900*.jpg").FirstOrDefault();
+                if (m != null) return m;
+            }
+            catch { /* erişim sorunu */ }
+        }
+
+        // Eski düz düzen: appid_library_600x900.jpg
+        string flat = Path.Combine(cacheRoot, appId + "_library_600x900.jpg");
+        if (File.Exists(flat)) return flat;
+
+        return null;
     }
 
     /// <summary>
@@ -67,9 +114,7 @@ public static class GameScanner
 
     private static void ScanSteam(Dictionary<string, GameInfo> games)
     {
-        string? steam =
-            Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) as string
-            ?? Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath", null) as string;
+        string? steam = GetSteamPath();
         if (string.IsNullOrEmpty(steam)) return;
 
         // Kütüphane klasörlerini topla (birden fazla disk olabilir)
@@ -96,12 +141,21 @@ public static class GameScanner
                     if (name.Length == 0 || installdir.Length == 0) continue;
                     if (name.Contains("Steamworks", StringComparison.OrdinalIgnoreCase)) continue; // redist
 
+                    // appid — kapak görselini bulmak için (acf içi, yoksa dosya adından)
+                    string appid = Match1(txt, "\"appid\"\\s+\"([0-9]+)\"");
+                    if (appid.Length == 0)
+                    {
+                        string fn = Path.GetFileNameWithoutExtension(acf); // appmanifest_<appid>
+                        int us = fn.IndexOf('_');
+                        if (us >= 0) appid = fn[(us + 1)..];
+                    }
+
                     string dir = Path.Combine(apps, "common", installdir);
                     string? exe = FindMainExe(dir);
                     if (exe != null)
                     {
                         string proc = Path.GetFileNameWithoutExtension(exe);
-                        games[proc] = new GameInfo(name, proc, exe);
+                        games[proc] = new GameInfo(name, proc, exe, appid);
                     }
                 }
                 catch { /* tek oyun okunamadı — atla */ }
@@ -136,7 +190,11 @@ public static class GameScanner
         }
     }
 
-    /// <summary>Kurulum klasöründeki en büyük "gerçek oyun" exe'sini bulur.</summary>
+    /// <summary>
+    /// Kurulum klasöründeki ana oyun exe'sini bulur. Launcher/kurulum/redist exe ve
+    /// klasörleri elenir; klasör adına en çok benzeyen exe tercih edilir, eşitlikte
+    /// en büyük dosya seçilir (motor exe'si genelde en büyüğüdür).
+    /// </summary>
     private static string? FindMainExe(string dir)
     {
         if (!Directory.Exists(dir)) return null;
@@ -145,19 +203,30 @@ public static class GameScanner
         {
             RecurseSubdirectories = true,
             IgnoreInaccessible = true,
-            MaxRecursionDepth = 8 // bazı oyunlar exe'yi derin tutar (Binaries\Win64\...)
+            MaxRecursionDepth = 8
         };
 
+        string folderKey = Normalize(Path.GetFileName(dir.TrimEnd('\\', '/')));
         string? best = null;
-        long bestSize = 0;
+        long bestScore = long.MinValue;
         try
         {
             foreach (string exe in Directory.EnumerateFiles(dir, "*.exe", options))
             {
-                if (IsJunk(Path.GetFileNameWithoutExtension(exe))) continue;
+                string nameNoExt = Path.GetFileNameWithoutExtension(exe);
+                if (IsJunk(nameNoExt)) continue;
+                if (InJunkDir(exe, dir)) continue;
+
                 long size;
                 try { size = new FileInfo(exe).Length; } catch { continue; }
-                if (size > bestSize) { bestSize = size; best = exe; }
+
+                // Klasör adına benzeyen exe'ye büyük bonus (RDR2, GhostOfTsushima gibi)
+                string nameKey = Normalize(nameNoExt);
+                bool nameMatch = nameKey.Length >= 3 &&
+                    (folderKey.Contains(nameKey) || nameKey.Contains(folderKey));
+
+                long score = size + (nameMatch ? 5_000_000_000L : 0);
+                if (score > bestScore) { bestScore = score; best = exe; }
             }
         }
         catch { /* erişim sorunu */ }
@@ -167,6 +236,21 @@ public static class GameScanner
 
     private static bool IsJunk(string exeNameNoExt) =>
         JunkExe.Any(j => exeNameNoExt.Contains(j, StringComparison.OrdinalIgnoreCase));
+
+    private static bool InJunkDir(string exePath, string root)
+    {
+        string rel = exePath.Length > root.Length ? exePath.Substring(root.Length) : "";
+        string[] parts = rel.Split('\\', '/');
+        // son parça dosya adı; ara klasörleri kontrol et
+        for (int i = 0; i < parts.Length - 1; i++)
+            if (JunkDirs.Contains(parts[i], StringComparer.OrdinalIgnoreCase))
+                return true;
+        return false;
+    }
+
+    /// <summary>Karşılaştırma için sadeleştirir: küçük harf + harf/rakam dışı karakterleri atar.</summary>
+    private static string Normalize(string s) =>
+        new string(s.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
 
     private static string Match1(string text, string pattern)
     {

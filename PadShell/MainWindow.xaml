@@ -2,68 +2,387 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="PadShell"
-        Height="740" Width="960"
-        MinHeight="560" MinWidth="820"
+        Height="784" Width="1240"
+        MinHeight="620" MinWidth="1080"
+        WindowStyle="None"
         Background="{DynamicResource BgBrush}"
         Foreground="{DynamicResource TextBrush}">
-    <Grid Margin="12">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/>
+    </WindowChrome.WindowChrome>
 
-        <!-- Anlık mod göstergesi -->
-        <Border x:Name="ModeBorder" CornerRadius="10" Background="#2E7D32" Padding="12">
-            <StackPanel HorizontalAlignment="Center">
-                <TextBlock x:Name="ModeText" Text="DESKTOP MODE"
-                           FontSize="30" FontWeight="Bold" Foreground="White"
-                           HorizontalAlignment="Center"/>
-                <TextBlock x:Name="ProcessText" Text=""
-                           FontSize="12" Foreground="#DDFFFFFF" HorizontalAlignment="Center"/>
-                <TextBlock x:Name="ControllerText" Text=""
-                           FontSize="12" FontWeight="SemiBold" Foreground="#DDFFFFFF"
-                           HorizontalAlignment="Center"/>
-            </StackPanel>
-        </Border>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="212"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
 
-        <Grid Grid.Row="1" Margin="0,10,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="190"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
+        <!-- ============ SOL SIDEBAR (tam boy) ============ -->
+        <Border Background="{DynamicResource PanelBrush}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
-            <!-- Sol menü -->
-            <Border Background="{DynamicResource PanelBrush}" CornerRadius="10" Padding="4">
-                <ListBox x:Name="NavList" BorderThickness="0" Background="Transparent"
-                         ItemContainerStyle="{StaticResource NavItemStyle}"
+                <!-- Logo -->
+                <StackPanel Orientation="Horizontal" Margin="22,28,0,24">
+                    <Border Width="42" Height="42" CornerRadius="13" Background="{DynamicResource AccentGradient}">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="16" ShadowDepth="0" Color="#F43F5E" Opacity="0.6"/>
+                        </Border.Effect>
+                        <TextBlock Text="&#xE7FC;" FontFamily="Segoe MDL2 Assets" FontSize="20"
+                                   Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="PadShell" FontSize="21" FontWeight="Bold" Margin="14,0,0,0"
+                               VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}"/>
+                </StackPanel>
+
+                <!-- Navigasyon -->
+                <ListBox x:Name="NavList" Grid.Row="1" BorderThickness="0" Background="Transparent"
+                         Margin="8,4,8,0" ItemContainerStyle="{StaticResource NavItemStyle}"
                          SelectionChanged="NavList_SelectionChanged">
                     <ListBoxItem x:Name="NavItemStatus" IsSelected="True"/>
                     <ListBoxItem x:Name="NavItemGames"/>
                     <ListBoxItem x:Name="NavItemControls"/>
                     <ListBoxItem x:Name="NavItemSettings"/>
-                    <ListBoxItem x:Name="NavItemRules"/>
                     <ListBoxItem x:Name="NavItemRemap"/>
+                    <ListBoxItem x:Name="NavItemRacing"/>
                 </ListBox>
-            </Border>
 
-            <!-- İçerik panelleri -->
-            <Border Grid.Column="1" Margin="10,0,0,0" CornerRadius="10" Padding="16"
-                    Background="{DynamicResource PanelBrush}">
+                <!-- Alt durum kartı -->
+                <Border Grid.Row="2" Margin="14,10,14,16" CornerRadius="14" Padding="16,14"
+                        Background="{DynamicResource CardBrush}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse x:Name="ModeDot" Width="12" Height="12" Fill="#22C55E" VerticalAlignment="Center">
+                                <Ellipse.Effect>
+                                    <DropShadowEffect x:Name="ModeDotGlow" BlurRadius="12" ShadowDepth="0" Color="#22C55E" Opacity="0.9"/>
+                                </Ellipse.Effect>
+                            </Ellipse>
+                            <TextBlock x:Name="ModeText" Text="DESKTOP MODE" FontSize="13" FontWeight="Bold"
+                                       Foreground="#22C55E" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock x:Name="ProcessText" Text="" FontSize="11" Margin="0,7,0,0"
+                                   Foreground="{DynamicResource SubtleTextBrush}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="ControllerText" Text="" FontSize="11" Margin="0,3,0,0"
+                                   Foreground="{DynamicResource SubtleTextBrush}"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- ============ SAĞ İÇERİK ============ -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Başlık çubuğu (sürükle + pencere kontrolleri) -->
+            <Grid x:Name="TitleBar" Height="48" Background="Transparent" MouseLeftButtonDown="TitleBar_MouseDown">
+                <TextBlock x:Name="PageTitle" Text="" VerticalAlignment="Center" Margin="28,0,0,0"
+                           FontSize="18" FontWeight="Bold"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
+                            WindowChrome.IsHitTestVisibleInChrome="True" Margin="0,0,10,0">
+                    <Button Style="{StaticResource WinBtn}" Content="&#xE921;" Click="Minimize_Click"/>
+                    <Button x:Name="MaxBtn" Style="{StaticResource WinBtn}" Content="&#xE922;" Click="Maximize_Click"/>
+                    <Button Style="{StaticResource WinCloseBtn}" Content="&#xE8BB;" Click="Close_Click"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- İçerik kartı (Status/dashboard'da şeffaf olur, kartlar koyu zeminde yüzer) -->
+            <Border x:Name="ContentCard" Grid.Row="1" Margin="22,4,22,20" CornerRadius="20" Padding="22,16"
+                    Background="{DynamicResource CardBrush}">
+                <Border.Effect>
+                    <DropShadowEffect x:Name="ContentCardShadow" BlurRadius="28" ShadowDepth="0" Opacity="0.22" Color="#000000"/>
+                </Border.Effect>
                 <Grid>
 
-                    <!-- DURUM -->
-                    <Grid x:Name="PanelStatus">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-                        <TextBlock x:Name="StatusHintText" TextWrapping="Wrap"
-                                   Foreground="{DynamicResource SubtleTextBrush}"/>
-                        <TextBox x:Name="LogBox" Grid.Row="1" Margin="0,10,0,0" IsReadOnly="True"
-                                 FontFamily="Consolas" FontSize="12" BorderThickness="0"
-                                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-                                 TextWrapping="NoWrap"/>
-                    </Grid>
+                    <!-- DURUM (dashboard) -->
+                    <ScrollViewer x:Name="PanelStatus" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                        <StackPanel>
+                            <TextBlock x:Name="DashTitle" Text="PadShell Dashboard" FontSize="24" FontWeight="Bold"
+                                       Margin="2,0,0,18"/>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="0.7*"/>
+                                    <ColumnDefinition Width="16"/>
+                                    <ColumnDefinition Width="1.9*"/>
+                                    <ColumnDefinition Width="16"/>
+                                    <ColumnDefinition Width="0.9*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- ===================== KOLON 1 ===================== -->
+                                <StackPanel Grid.Column="0">
+
+                                    <!-- Controller Connected -->
+                                    <Border Style="{StaticResource DashCard}">
+                                        <StackPanel>
+                                            <Grid Margin="0,0,0,14">
+                                                <TextBlock x:Name="DashCtrlTitle" Text="Controller Connected"
+                                                           FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                <TextBlock Text="&#xE712;" FontFamily="Segoe MDL2 Assets" FontSize="15"
+                                                           HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource SubtleTextBrush}"/>
+                                            </Grid>
+                                            <!-- Dikey düzen: çizim üstte, bilgi satırları KART GENİŞLİĞİNDE
+                                                 (yan yana koyunca dar kolonda yazılar üst üste biniyordu) -->
+                                            <StackPanel>
+                                                <Border Height="86" CornerRadius="14" Margin="0,0,0,14"
+                                                        Background="{DynamicResource PanelBrush}">
+                                                    <ContentControl Content="{StaticResource GamepadArt}" Width="96" Height="66"/>
+                                                </Border>
+                                                <StackPanel>
+                                                    <!-- Battery -->
+                                                    <Grid Margin="0,0,0,9">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="&#xE83F;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                                                                       Foreground="{DynamicResource SubtleTextBrush}" VerticalAlignment="Center"/>
+                                                            <TextBlock x:Name="DashBattLabel" Text="Battery" Margin="8,0,0,0"
+                                                                       Foreground="{DynamicResource SubtleTextBrush}" FontSize="12.5" VerticalAlignment="Center"/>
+                                                        </StackPanel>
+                                                        <Border HorizontalAlignment="Right" VerticalAlignment="Center" Width="46" Height="15"
+                                                                CornerRadius="4" Background="{DynamicResource PanelBrush}"
+                                                                BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1.2">
+                                                            <Border x:Name="DashBattFill" HorizontalAlignment="Left" Margin="2" Width="34"
+                                                                    CornerRadius="2" Background="#22C55E"/>
+                                                        </Border>
+                                                    </Grid>
+                                                    <!-- Status -->
+                                                    <Grid Margin="0,0,0,9">
+                                                        <TextBlock Text="Status" Foreground="{DynamicResource SubtleTextBrush}"
+                                                                   FontSize="12.5" VerticalAlignment="Center"/>
+                                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                            <Ellipse x:Name="DashCtrlDot" Width="9" Height="9" Fill="#22C55E" VerticalAlignment="Center"/>
+                                                            <TextBlock x:Name="DashCtrlStatus" Text="connected" Margin="7,0,0,0"
+                                                                       FontSize="12.5" VerticalAlignment="Center"/>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                    <!-- Mode -->
+                                                    <Grid>
+                                                        <TextBlock Text="Mode" Foreground="{DynamicResource SubtleTextBrush}"
+                                                                   FontSize="12.5" VerticalAlignment="Center"/>
+                                                        <TextBlock x:Name="DashMode" Text="DESKTOP MODE" HorizontalAlignment="Right"
+                                                                   FontSize="12.5" FontWeight="SemiBold" Foreground="#22C55E" VerticalAlignment="Center"/>
+                                                    </Grid>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Latest System Events -->
+                                    <Border Style="{StaticResource DashCard}">
+                                        <StackPanel>
+                                            <Grid Margin="0,0,0,8">
+                                                <TextBlock x:Name="DashEventsTitle" Text="Latest System Events"
+                                                           FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                <TextBlock Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                                                           HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource SubtleTextBrush}"/>
+                                            </Grid>
+                                            <ScrollViewer MaxHeight="150" VerticalScrollBarVisibility="Auto">
+                                                <ItemsControl x:Name="DashEventsList">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Grid Margin="0,5">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <Ellipse Width="8" Height="8" Fill="{Binding Dot}"
+                                                                         VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                                                <TextBlock Grid.Column="1" Text="{Binding Time}" FontSize="12"
+                                                                           Foreground="{DynamicResource SubtleTextBrush}"
+                                                                           VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                                                <TextBlock Grid.Column="2" Text="{Binding Message}" FontSize="12.5"
+                                                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </ScrollViewer>
+                                        </StackPanel>
+                                    </Border>
+
+                                </StackPanel>
+
+                                <!-- ===================== KOLON 2 ===================== -->
+                                <StackPanel Grid.Column="2">
+
+                                    <!-- Game Library -->
+                                    <Border Style="{StaticResource DashCard}">
+                                        <StackPanel>
+                                            <Grid Margin="0,0,0,12">
+                                                <TextBlock x:Name="DashGamesTitle" Text="Game Library"
+                                                           FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                <TextBlock Text="&#xE712;" FontFamily="Segoe MDL2 Assets" FontSize="15"
+                                                           HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource SubtleTextBrush}"/>
+                                            </Grid>
+                                            <!-- Arama -->
+                                            <Grid Margin="0,0,0,12">
+                                                <TextBox x:Name="DashSearchBox" Padding="34,7,34,7" TextChanged="DashSearch_Changed"/>
+                                                <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                                                           HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0"
+                                                           Foreground="{DynamicResource SubtleTextBrush}" IsHitTestVisible="False"/>
+                                                <TextBlock x:Name="DashSearchPlaceholder" Text="Search" HorizontalAlignment="Left"
+                                                           VerticalAlignment="Center" Margin="34,0,0,0"
+                                                           Foreground="{DynamicResource SubtleTextBrush}" IsHitTestVisible="False"/>
+                                                <TextBlock Text="&#xE71C;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                                                           HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"
+                                                           Foreground="{DynamicResource SubtleTextBrush}" IsHitTestVisible="False"/>
+                                            </Grid>
+                                            <!-- Kapak ızgarası -->
+                                            <ListBox x:Name="DashGamesGrid" Background="Transparent" BorderThickness="0" Height="430"
+                                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                                     MouseDoubleClick="DashGameLaunch_Click">
+                                                <ListBox.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                                    </ItemsPanelTemplate>
+                                                </ListBox.ItemsPanel>
+                                                <ListBox.ItemContainerStyle>
+                                                    <Style TargetType="ListBoxItem">
+                                                        <Setter Property="Margin" Value="4"/>
+                                                        <Setter Property="Cursor" Value="Hand"/>
+                                                        <Setter Property="Template">
+                                                            <Setter.Value>
+                                                                <ControlTemplate TargetType="ListBoxItem">
+                                                                    <Border x:Name="sel" CornerRadius="12" Padding="2"
+                                                                            BorderThickness="2" BorderBrush="Transparent">
+                                                                        <ContentPresenter/>
+                                                                    </Border>
+                                                                    <ControlTemplate.Triggers>
+                                                                        <Trigger Property="IsSelected" Value="True">
+                                                                            <Setter TargetName="sel" Property="BorderBrush"
+                                                                                    Value="{DynamicResource AccentBrush}"/>
+                                                                        </Trigger>
+                                                                    </ControlTemplate.Triggers>
+                                                                </ControlTemplate>
+                                                            </Setter.Value>
+                                                        </Setter>
+                                                    </Style>
+                                                </ListBox.ItemContainerStyle>
+                                                <ListBox.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel Width="120">
+                                                            <Border Width="120" Height="180" CornerRadius="11" ClipToBounds="True"
+                                                                    Background="{DynamicResource PanelBrush}">
+                                                                <Grid>
+                                                                    <Image x:Name="gcover" Source="{Binding Cover}" Stretch="UniformToFill"/>
+                                                                    <Image x:Name="gfallback" Source="{Binding Icon}" Width="46" Height="46"
+                                                                           Visibility="Collapsed" SnapsToDevicePixels="True"/>
+                                                                    <Border VerticalAlignment="Bottom" Height="52">
+                                                                        <Border.Background>
+                                                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                                                <GradientStop Color="#00000000" Offset="0"/>
+                                                                                <GradientStop Color="#DD000000" Offset="1"/>
+                                                                            </LinearGradientBrush>
+                                                                        </Border.Background>
+                                                                    </Border>
+                                                                    <Button VerticalAlignment="Bottom" HorizontalAlignment="Left"
+                                                                            Margin="8,0,0,8" Style="{StaticResource PrimaryButton}"
+                                                                            Content="&#x25B6; Play" Padding="11,4" FontSize="11"
+                                                                            Click="GameCardPlay_Click"/>
+                                                                </Grid>
+                                                            </Border>
+                                                            <TextBlock Text="{Binding Name}" Margin="2,7,2,0" TextTrimming="CharacterEllipsis"
+                                                                       TextAlignment="Center" FontSize="12" FontWeight="SemiBold"/>
+                                                        </StackPanel>
+                                                        <DataTemplate.Triggers>
+                                                            <DataTrigger Binding="{Binding HasCover}" Value="False">
+                                                                <Setter TargetName="gcover" Property="Visibility" Value="Collapsed"/>
+                                                                <Setter TargetName="gfallback" Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                        </DataTemplate.Triggers>
+                                                    </DataTemplate>
+                                                </ListBox.ItemTemplate>
+                                            </ListBox>
+                                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                                <Button x:Name="DashBrowseBtn" Content="Browse .exe" Padding="12,8"
+                                                        FontSize="12" Click="BrowseExe_Click"/>
+                                                <Button x:Name="DashScanBtn" Style="{StaticResource PrimaryButton}" Content="Scan"
+                                                        Padding="14,9" FontSize="12" Margin="7,0,0,0" Click="ScanGames_Click"/>
+                                                <Button x:Name="DashScanFolderBtn" Content="Scan folder" Padding="12,8"
+                                                        FontSize="12" Margin="7,0,0,0" Click="ScanFolder_Click"/>
+                                            </StackPanel>
+                                            <TextBlock x:Name="DashScanStatus" Margin="0,8,0,0" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource SubtleTextBrush}" FontSize="12"/>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- ===================== KOLON 3 ===================== -->
+                                <StackPanel Grid.Column="4">
+
+                                    <!-- Settings -->
+                                    <Border Style="{StaticResource DashCard}">
+                                        <StackPanel>
+                                            <Grid Margin="0,0,0,10">
+                                                <TextBlock x:Name="DashSettingsTitle" Text="Settings"
+                                                           FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                <TextBlock Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                                                           HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource SubtleTextBrush}"/>
+                                            </Grid>
+
+                                            <TextBlock x:Name="DashGenHeader" Text="General" FontWeight="SemiBold" FontSize="12.5"
+                                                       Foreground="{DynamicResource SubtleTextBrush}" Margin="0,0,0,8"/>
+                                            <Grid Margin="0,4">
+                                                <TextBlock x:Name="DashSetAutoLabel" Text="Start with Windows" VerticalAlignment="Center" FontSize="12.5"/>
+                                                <CheckBox x:Name="DashSetAutoStart" HorizontalAlignment="Right" Click="DashAutoStart_Click"/>
+                                            </Grid>
+                                            <Grid Margin="0,4">
+                                                <TextBlock x:Name="DashSetMinLabel" Text="Start minimized" VerticalAlignment="Center" FontSize="12.5"/>
+                                                <CheckBox x:Name="DashSetStartMin" HorizontalAlignment="Right" Click="DashStartMin_Click"/>
+                                            </Grid>
+                                            <Grid Margin="0,4,0,10">
+                                                <TextBlock x:Name="DashSetKbLabel" Text="Auto-open keyboard" VerticalAlignment="Center" FontSize="12.5"/>
+                                                <CheckBox x:Name="DashSetAutoKb" HorizontalAlignment="Right" Click="DashAutoKb_Click"/>
+                                            </Grid>
+                                            <Grid Margin="0,4">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock x:Name="DashSetMouseLabel" Text="Mouse" VerticalAlignment="Center" FontSize="12.5"/>
+                                                <Slider x:Name="DashSetMouse" Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center"
+                                                        Minimum="400" Maximum="4000" TickFrequency="100" IsSnapToTickEnabled="True"
+                                                        ValueChanged="DashMouse_Changed" LostMouseCapture="Slider_Committed"/>
+                                            </Grid>
+                                            <Grid Margin="0,4,0,12">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock x:Name="DashSetScrollLabel" Text="Scroll speed" VerticalAlignment="Center" FontSize="12.5"/>
+                                                <Slider x:Name="DashSetScroll" Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center"
+                                                        Minimum="2" Maximum="20" TickFrequency="1" IsSnapToTickEnabled="True"
+                                                        ValueChanged="DashScroll_Changed" LostMouseCapture="Slider_Committed"/>
+                                            </Grid>
+
+                                            <Grid Margin="0,0,0,8">
+                                                <TextBlock x:Name="DashRadialHeader" Text="Radial menu" FontWeight="SemiBold" FontSize="12.5"
+                                                           Foreground="{DynamicResource SubtleTextBrush}" VerticalAlignment="Center"/>
+                                                <TextBlock Text="&#xE734;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                                                           HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource AccentBrush}"/>
+                                            </Grid>
+                                            <Grid Margin="0,4">
+                                                <TextBlock x:Name="DashRadialHoldLabel" Text="Hold to open" VerticalAlignment="Center" FontSize="12.5"/>
+                                                <CheckBox x:Name="DashSetRadialHold" HorizontalAlignment="Right" Click="DashRadialHold_Click"/>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </ScrollViewer>
 
                     <!-- OYUNLAR -->
                     <Grid x:Name="PanelGames" Visibility="Collapsed">
@@ -74,68 +393,137 @@
                         </Grid.RowDefinitions>
                         <StackPanel>
                             <TextBlock x:Name="GamesTitleText" FontSize="16" FontWeight="SemiBold"/>
-                            <TextBlock x:Name="GamesHintText" Margin="0,4,0,8" TextWrapping="Wrap"
+                            <TextBlock x:Name="GamesHintText" Margin="0,4,0,10" TextWrapping="Wrap"
                                        Foreground="{DynamicResource SubtleTextBrush}"/>
                         </StackPanel>
-                        <ListView x:Name="GamesList" Grid.Row="1"
-                                  MouseDoubleClick="GameLaunch_Click">
-                            <ListView.View>
-                                <GridView>
-                                    <GridViewColumn x:Name="GamesColName" Width="400">
-                                        <GridViewColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <StackPanel Orientation="Horizontal">
-                                                    <Image Source="{Binding Icon}" Width="30" Height="30"
-                                                           Margin="0,2,10,2" SnapsToDevicePixels="True"/>
-                                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center"
-                                                               FontSize="14"/>
-                                                </StackPanel>
-                                            </DataTemplate>
-                                        </GridViewColumn.CellTemplate>
-                                    </GridViewColumn>
-                                    <GridViewColumn x:Name="GamesColExe" Width="180"
-                                                    DisplayMemberBinding="{Binding ProcessName}"/>
-                                </GridView>
-                            </ListView.View>
-                        </ListView>
-                        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,0">
-                            <Button x:Name="GameLaunchBtn" Click="GameLaunch_Click"/>
-                            <Button x:Name="GameRemoveBtn" Margin="6,0,0,0" Click="GameRemove_Click"/>
-                            <TextBlock x:Name="GamesCountText" VerticalAlignment="Center" Margin="12,0,0,0"
-                                       Foreground="{DynamicResource SubtleTextBrush}"/>
+
+                        <!-- Kapak ızgarası -->
+                        <ListBox x:Name="GamesList" Grid.Row="1" Background="Transparent" BorderThickness="0"
+                                 Padding="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                 SelectionChanged="GamesList_SelectionChanged"
+                                 MouseDoubleClick="GameLaunch_Click">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal"/>
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Margin" Value="0,0,14,14"/>
+                                    <Setter Property="Cursor" Value="Hand"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <Border x:Name="sel" CornerRadius="15" Padding="3"
+                                                        BorderThickness="2.5" BorderBrush="Transparent">
+                                                    <ContentPresenter/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsSelected" Value="True">
+                                                        <Setter TargetName="sel" Property="BorderBrush"
+                                                                Value="{DynamicResource AccentBrush}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Width="152">
+                                        <Border Width="152" Height="212" CornerRadius="12" ClipToBounds="True"
+                                                Background="{DynamicResource ControlBgBrush}">
+                                            <Border.Effect>
+                                                <DropShadowEffect BlurRadius="16" ShadowDepth="0" Opacity="0.35" Color="#000000"/>
+                                            </Border.Effect>
+                                            <Grid>
+                                                <Image x:Name="cover" Source="{Binding Cover}" Stretch="UniformToFill"/>
+                                                <Image x:Name="fallback" Source="{Binding Icon}" Width="58" Height="58"
+                                                       Visibility="Collapsed" SnapsToDevicePixels="True"/>
+                                                <Border VerticalAlignment="Bottom" Height="66">
+                                                    <Border.Background>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                            <GradientStop Color="#00000000" Offset="0"/>
+                                                            <GradientStop Color="#DD000000" Offset="1"/>
+                                                        </LinearGradientBrush>
+                                                    </Border.Background>
+                                                </Border>
+                                                <Button VerticalAlignment="Bottom" HorizontalAlignment="Left"
+                                                        Margin="10,0,0,10" Style="{StaticResource PrimaryButton}"
+                                                        Content="&#x25B6;  Play" Padding="14,5" FontSize="11.5"
+                                                        Click="GameCardPlay_Click"/>
+                                            </Grid>
+                                        </Border>
+                                        <TextBlock Text="{Binding Name}" Margin="2,9,2,0" TextTrimming="CharacterEllipsis"
+                                                   TextAlignment="Center" FontSize="12.5" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextBrush}"/>
+                                    </StackPanel>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding HasCover}" Value="False">
+                                            <Setter TargetName="cover" Property="Visibility" Value="Collapsed"/>
+                                            <Setter TargetName="fallback" Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <StackPanel Grid.Row="2" Margin="0,14,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="GameLaunchBtn" Style="{StaticResource PrimaryButton}" Click="GameLaunch_Click"/>
+                                <Button x:Name="GameChangeExeBtn" Margin="8,0,0,0" Click="GameChangeExe_Click"/>
+                                <Button x:Name="GameRemoveBtn" Margin="8,0,0,0" Click="GameRemove_Click"/>
+
+                                <!-- Seçili oyunun modu (dashboard App Rules kartından taşındı) -->
+                                <Border Width="1" Margin="14,4,14,4" Background="{DynamicResource ControlBorderBrush}"/>
+                                <CheckBox x:Name="GameModeCheck" Content="Game Mode" VerticalAlignment="Center"
+                                          Click="GameMode_Click"/>
+
+                                <!-- Kütüphaneye oyun ekleme: burası doğal yeri -->
+                                <Border Width="1" Margin="14,4,14,4" Background="{DynamicResource ControlBorderBrush}"/>
+                                <Button x:Name="GamesBrowseBtn" Content="Browse .exe" Click="BrowseExe_Click"/>
+                                <Button x:Name="GamesScanBtn" Style="{StaticResource PrimaryButton}" Content="Scan"
+                                        Margin="8,0,0,0" Click="ScanGames_Click"/>
+                                <Button x:Name="GamesScanFolderBtn" Content="Scan folder" Margin="8,0,0,0"
+                                        Click="ScanFolder_Click"/>
+
+                                <TextBlock x:Name="GamesCountText" VerticalAlignment="Center" Margin="14,0,0,0"
+                                           Foreground="{DynamicResource SubtleTextBrush}"/>
+                            </StackPanel>
+                            <TextBlock x:Name="GamesScanStatus" Margin="0,8,0,0" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource SubtleTextBrush}" FontSize="12"/>
                         </StackPanel>
                     </Grid>
 
                     <!-- KULLANIM KILAVUZU -->
-                    <ScrollViewer x:Name="PanelControls" Visibility="Collapsed"
-                                  VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer x:Name="PanelControls" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                         <StackPanel x:Name="GuidePanel"/>
                     </ScrollViewer>
 
                     <!-- AYARLAR -->
-                    <ScrollViewer x:Name="PanelSettings" Visibility="Collapsed"
-                                  VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer x:Name="PanelSettings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                         <StackPanel>
                             <TextBlock x:Name="SecProfileHeader" FontSize="16" FontWeight="SemiBold"/>
                             <StackPanel Orientation="Horizontal" Margin="0,8,0,4">
-                                <ComboBox x:Name="ProfileCombo" Width="200"
-                                          VerticalContentAlignment="Center"
+                                <ComboBox x:Name="ProfileCombo" Width="200" VerticalContentAlignment="Center"
                                           SelectionChanged="ProfileCombo_Changed"/>
-                                <Button x:Name="ProfileNewBtn" Margin="6,0,0,0" Click="ProfileNew_Click"/>
-                                <Button x:Name="ProfileDeleteBtn" Margin="6,0,0,0" Click="ProfileDelete_Click"/>
+                                <Button x:Name="ProfileNewBtn" Margin="8,0,0,0" Click="ProfileNew_Click"/>
+                                <Button x:Name="ProfileDeleteBtn" Margin="8,0,0,0" Click="ProfileDelete_Click"/>
                             </StackPanel>
-                            <TextBlock x:Name="ProfileHintText" Margin="0,0,0,18" TextWrapping="Wrap"
+                            <TextBlock x:Name="ProfileHintText" Margin="0,0,0,20" TextWrapping="Wrap"
                                        Foreground="{DynamicResource SubtleTextBrush}"/>
 
                             <TextBlock x:Name="SecGeneralHeader" FontSize="16" FontWeight="SemiBold"/>
-                            <CheckBox x:Name="AutoStartCheck" Margin="0,8,0,4" Click="AutoStart_Click"/>
-                            <CheckBox x:Name="StartMinimizedCheck" Margin="0,4,0,4" Click="StartMinimized_Click"/>
-                            <CheckBox x:Name="QuickMenuHoldCheck" Margin="0,4,0,18" Click="QuickMenuHold_Click"/>
+                            <CheckBox x:Name="AutoStartCheck" Margin="0,10,0,6" Click="AutoStart_Click"/>
+                            <CheckBox x:Name="StartMinimizedCheck" Margin="0,6,0,6" Click="StartMinimized_Click"/>
+                            <CheckBox x:Name="QuickMenuHoldCheck" Margin="0,6,0,20" Click="QuickMenuHold_Click"/>
 
                             <TextBlock x:Name="SecKeyboardHeader" FontSize="16" FontWeight="SemiBold"/>
-                            <CheckBox x:Name="AutoOpenKeyboardCheck" Margin="0,8,0,8" Click="AutoOpenKeyboard_Click"/>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
-                                <TextBlock x:Name="KbComboLabel" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <CheckBox x:Name="AutoOpenKeyboardCheck" Margin="0,10,0,10" Click="AutoOpenKeyboard_Click"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,20">
+                                <TextBlock x:Name="KbComboLabel" VerticalAlignment="Center" Margin="0,0,12,0"/>
                                 <ComboBox x:Name="KbComboBox" Width="180" VerticalContentAlignment="Center"
                                           SelectionChanged="KbCombo_Changed">
                                     <ComboBoxItem Content="PS / Guide + R3"/>
@@ -144,29 +532,26 @@
                             </StackPanel>
 
                             <TextBlock x:Name="SecQuickMenuHeader" FontSize="16" FontWeight="SemiBold"/>
-                            <TextBlock x:Name="QuickMenuHintText" Margin="0,4,0,4" TextWrapping="Wrap"
+                            <TextBlock x:Name="QuickMenuHintText" Margin="0,4,0,6" TextWrapping="Wrap"
                                        Foreground="{DynamicResource SubtleTextBrush}"/>
-                            <StackPanel x:Name="QuickItemsPanel" Margin="0,4,0,18"/>
+                            <StackPanel x:Name="QuickItemsPanel" Margin="0,4,0,20"/>
 
                             <TextBlock x:Name="SecAppearanceHeader" FontSize="16" FontWeight="SemiBold"/>
-                            <StackPanel Orientation="Horizontal" Margin="0,8,0,8">
-                                <RadioButton x:Name="ThemeDarkRadio" IsChecked="True"
-                                             Checked="Theme_Changed" Margin="0,0,18,0"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,10">
+                                <RadioButton x:Name="ThemeDarkRadio" IsChecked="True" Checked="Theme_Changed" Margin="0,0,22,0"/>
                                 <RadioButton x:Name="ThemeLightRadio" Checked="Theme_Changed"/>
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock x:Name="LanguageLabel" VerticalAlignment="Center" Margin="0,0,10,0" Width="120"/>
-                                <ComboBox x:Name="LanguageCombo" Width="150"
-                                          VerticalContentAlignment="Center"
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                <TextBlock x:Name="LanguageLabel" VerticalAlignment="Center" Margin="0,0,12,0" Width="120"/>
+                                <ComboBox x:Name="LanguageCombo" Width="150" VerticalContentAlignment="Center"
                                           SelectionChanged="Language_Changed">
                                     <ComboBoxItem Content="English" Tag="en"/>
                                     <ComboBoxItem Content="Türkçe" Tag="tr"/>
                                 </ComboBox>
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
-                                <TextBlock x:Name="SymbolsLabel" VerticalAlignment="Center" Margin="0,0,10,0" Width="120"/>
-                                <ComboBox x:Name="SymbolsCombo" Width="150"
-                                          VerticalContentAlignment="Center"
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,20">
+                                <TextBlock x:Name="SymbolsLabel" VerticalAlignment="Center" Margin="0,0,12,0" Width="120"/>
+                                <ComboBox x:Name="SymbolsCombo" Width="150" VerticalContentAlignment="Center"
                                           SelectionChanged="Symbols_Changed">
                                     <ComboBoxItem Content="Auto"/>
                                     <ComboBoxItem Content="Xbox (A B X Y)"/>
@@ -175,9 +560,9 @@
                             </StackPanel>
 
                             <TextBlock x:Name="SecMouseHeader" FontSize="16" FontWeight="SemiBold"/>
-                            <Grid Margin="0,8,0,2">
+                            <Grid Margin="0,10,0,4">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="150"/>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="60"/>
                                 </Grid.ColumnDefinitions>
@@ -185,12 +570,11 @@
                                 <Slider x:Name="MouseSpeedSlider" Grid.Column="1" VerticalAlignment="Center"
                                         Minimum="400" Maximum="4000" TickFrequency="100" IsSnapToTickEnabled="True"
                                         ValueChanged="MouseSpeed_Changed" LostMouseCapture="Slider_Committed"/>
-                                <TextBlock x:Name="MouseSpeedLabel" Grid.Column="2" TextAlignment="Right"
-                                           VerticalAlignment="Center"/>
+                                <TextBlock x:Name="MouseSpeedLabel" Grid.Column="2" TextAlignment="Right" VerticalAlignment="Center"/>
                             </Grid>
-                            <Grid Margin="0,2,0,18">
+                            <Grid Margin="0,4,0,20">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="150"/>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="60"/>
                                 </Grid.ColumnDefinitions>
@@ -198,137 +582,301 @@
                                 <Slider x:Name="ScrollSpeedSlider" Grid.Column="1" VerticalAlignment="Center"
                                         Minimum="2" Maximum="20" TickFrequency="1" IsSnapToTickEnabled="True"
                                         ValueChanged="ScrollSpeed_Changed" LostMouseCapture="Slider_Committed"/>
-                                <TextBlock x:Name="ScrollSpeedLabel" Grid.Column="2" TextAlignment="Right"
-                                           VerticalAlignment="Center"/>
+                                <TextBlock x:Name="ScrollSpeedLabel" Grid.Column="2" TextAlignment="Right" VerticalAlignment="Center"/>
                             </Grid>
 
-                            <TextBlock x:Name="SecFilesHeader" FontSize="16" FontWeight="SemiBold"/>
-                            <TextBlock x:Name="ConfigPathText" Margin="0,8,0,8" TextWrapping="Wrap"
-                                       Foreground="{DynamicResource SubtleTextBrush}"/>
-                            <Button x:Name="OpenFolderBtn" HorizontalAlignment="Left"
-                                    Click="OpenFolder_Click"/>
-                        </StackPanel>
-                    </ScrollViewer>
-
-                    <!-- UYGULAMA KURALLARI -->
-                    <Grid x:Name="PanelRules" Visibility="Collapsed">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="3*" MinHeight="220"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*" MinHeight="110"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-
-                        <StackPanel>
-                            <TextBlock x:Name="RulesTitleText" FontSize="16" FontWeight="SemiBold"/>
-                            <TextBlock x:Name="RulesHintText" Margin="0,4,0,8" TextWrapping="Wrap"
-                                       Foreground="{DynamicResource SubtleTextBrush}"/>
-                        </StackPanel>
-
-                        <ListView x:Name="RulesList" Grid.Row="1">
-                            <ListView.View>
-                                <GridView>
-                                    <GridViewColumn x:Name="RulesColApp" Width="280"
-                                                    DisplayMemberBinding="{Binding Process}"/>
-                                    <GridViewColumn x:Name="RulesColMode" Width="120"
-                                                    DisplayMemberBinding="{Binding Mode}"/>
-                                </GridView>
-                            </ListView.View>
-                        </ListView>
-
-                        <StackPanel Grid.Row="2" Margin="0,8,0,16">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBox x:Name="RuleProcessBox" Width="200" VerticalContentAlignment="Center"/>
-                                <ComboBox x:Name="RuleModeBox" Width="110" Margin="6,0" SelectedIndex="0"
-                                          VerticalContentAlignment="Center">
-                                    <ComboBoxItem Content="Game"/>
-                                    <ComboBoxItem Content="Desktop"/>
-                                </ComboBox>
-                                <Button x:Name="RuleAddBtn" Click="RuleAdd_Click"/>
-                                <Button x:Name="RuleRemoveBtn" Margin="6,0,0,0" Click="RuleRemove_Click"/>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                <Button x:Name="BrowseExeBtn" Click="BrowseExe_Click"/>
-                                <Button x:Name="ScanGamesBtn" Margin="6,0,0,0" Click="ScanGames_Click"/>
-                                <Button x:Name="ScanFolderBtn" Margin="6,0,0,0" Click="ScanFolder_Click"/>
-                            </StackPanel>
-                            <TextBlock x:Name="ScanStatusText" Margin="0,6,0,0"
-                                       Foreground="{DynamicResource SubtleTextBrush}"/>
-                        </StackPanel>
-
-                        <StackPanel Grid.Row="3">
+                            <!-- Masaüstü öncelikli uygulamalar (App Rules sekmesinden taşındı) -->
                             <TextBlock x:Name="DesktopTitleText" FontSize="16" FontWeight="SemiBold"/>
                             <TextBlock x:Name="DesktopHintText" Margin="0,4,0,8" TextWrapping="Wrap"
                                        Foreground="{DynamicResource SubtleTextBrush}"/>
-                        </StackPanel>
+                            <ListBox x:Name="DesktopFirstList" Height="150"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,20">
+                                <TextBox x:Name="DesktopFirstBox" Width="200" VerticalContentAlignment="Center"/>
+                                <Button x:Name="DesktopAddBtn" Margin="8,0,0,0" Click="DesktopFirstAdd_Click"/>
+                                <Button x:Name="DesktopRemoveBtn" Margin="8,0,0,0" Click="DesktopFirstRemove_Click"/>
+                            </StackPanel>
 
-                        <ListBox x:Name="DesktopFirstList" Grid.Row="4"/>
-
-                        <StackPanel Grid.Row="5" Orientation="Horizontal" Margin="0,8,0,0">
-                            <TextBox x:Name="DesktopFirstBox" Width="200" VerticalContentAlignment="Center"/>
-                            <Button x:Name="DesktopAddBtn" Margin="6,0,0,0" Click="DesktopFirstAdd_Click"/>
-                            <Button x:Name="DesktopRemoveBtn" Margin="6,0,0,0" Click="DesktopFirstRemove_Click"/>
+                            <TextBlock x:Name="SecFilesHeader" FontSize="16" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="ConfigPathText" Margin="0,8,0,10" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource SubtleTextBrush}"/>
+                            <Button x:Name="OpenFolderBtn" HorizontalAlignment="Left" Click="OpenFolder_Click"/>
                         </StackPanel>
-                    </Grid>
+                    </ScrollViewer>
 
                     <!-- TUŞ ATAMALARI -->
-                    <ScrollViewer x:Name="PanelRemap" Visibility="Collapsed"
-                                  VerticalScrollBarVisibility="Auto">
-                     <StackPanel>
-                        <TextBlock x:Name="RemapTitleText" FontSize="16" FontWeight="SemiBold"/>
-                        <TextBlock x:Name="RemapHintText" Margin="0,4,0,12" TextWrapping="Wrap"
-                                   Foreground="{DynamicResource SubtleTextBrush}"/>
+                    <ScrollViewer x:Name="PanelRemap" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock x:Name="RemapTitleText" FontSize="16" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="RemapHintText" Margin="0,4,0,12" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource SubtleTextBrush}"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="90"/>
+                                    <ColumnDefinition Width="380"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="42"/>
+                                    <RowDefinition Height="42"/>
+                                    <RowDefinition Height="42"/>
+                                    <RowDefinition Height="42"/>
+                                    <RowDefinition Height="42"/>
+                                    <RowDefinition Height="42"/>
+                                </Grid.RowDefinitions>
 
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="90"/>
-                                <ColumnDefinition Width="380"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="38"/>
-                                <RowDefinition Height="38"/>
-                                <RowDefinition Height="38"/>
-                                <RowDefinition Height="38"/>
-                                <RowDefinition Height="38"/>
-                                <RowDefinition Height="38"/>
-                            </Grid.RowDefinitions>
+                                <TextBlock x:Name="RemapLabelA" Text="A" VerticalAlignment="Center"
+                                           FontWeight="Bold" FontSize="17" FontFamily="Segoe UI Symbol"/>
+                                <ComboBox x:Name="RemapBoxA" Grid.Column="1" VerticalAlignment="Center" SelectionChanged="Remap_Changed"/>
+                                <TextBlock x:Name="RemapLabelB" Text="B" Grid.Row="1" VerticalAlignment="Center"
+                                           FontWeight="Bold" FontSize="17" FontFamily="Segoe UI Symbol"/>
+                                <ComboBox x:Name="RemapBoxB" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" SelectionChanged="Remap_Changed"/>
+                                <TextBlock x:Name="RemapLabelX" Text="X" Grid.Row="2" VerticalAlignment="Center"
+                                           FontWeight="Bold" FontSize="17" FontFamily="Segoe UI Symbol"/>
+                                <ComboBox x:Name="RemapBoxX" Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" SelectionChanged="Remap_Changed"/>
+                                <TextBlock x:Name="RemapLabelY" Text="Y" Grid.Row="3" VerticalAlignment="Center"
+                                           FontWeight="Bold" FontSize="17" FontFamily="Segoe UI Symbol"/>
+                                <ComboBox x:Name="RemapBoxY" Grid.Row="3" Grid.Column="1" VerticalAlignment="Center" SelectionChanged="Remap_Changed"/>
+                                <TextBlock x:Name="RemapLabelLB" Text="LB" Grid.Row="4" VerticalAlignment="Center" FontWeight="Bold" FontSize="15"/>
+                                <ComboBox x:Name="RemapBoxLB" Grid.Row="4" Grid.Column="1" VerticalAlignment="Center" SelectionChanged="Remap_Changed"/>
+                                <TextBlock x:Name="RemapLabelRB" Text="RB" Grid.Row="5" VerticalAlignment="Center" FontWeight="Bold" FontSize="15"/>
+                                <ComboBox x:Name="RemapBoxRB" Grid.Row="5" Grid.Column="1" VerticalAlignment="Center" SelectionChanged="Remap_Changed"/>
+                            </Grid>
+                            <Button x:Name="RemapResetBtn" HorizontalAlignment="Left" Margin="0,14,0,0" Click="RemapReset_Click"/>
+                        </StackPanel>
+                    </ScrollViewer>
 
-                            <TextBlock x:Name="RemapLabelA" Text="A" VerticalAlignment="Center"
-                                       FontWeight="Bold" FontSize="17" FontFamily="Segoe UI Symbol"/>
-                            <ComboBox x:Name="RemapBoxA" Grid.Column="1" VerticalAlignment="Center"
-                                      SelectionChanged="Remap_Changed"/>
+                    <!-- DİREKSİYON (racing) -->
+                    <ScrollViewer x:Name="PanelRacing" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock x:Name="RaceTitleText" Text="Motion steering" FontSize="16" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="RaceHintText" Margin="0,4,0,14" TextWrapping="Wrap" LineHeight="19"
+                                       Foreground="{DynamicResource SubtleTextBrush}"/>
 
-                            <TextBlock x:Name="RemapLabelB" Text="B" Grid.Row="1" VerticalAlignment="Center"
-                                       FontWeight="Bold" FontSize="17" FontFamily="Segoe UI Symbol"/>
-                            <ComboBox x:Name="RemapBoxB" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center"
-                                      SelectionChanged="Remap_Changed"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
 
-                            <TextBlock x:Name="RemapLabelX" Text="X" Grid.Row="2" VerticalAlignment="Center"
-                                       FontWeight="Bold" FontSize="17" FontFamily="Segoe UI Symbol"/>
-                            <ComboBox x:Name="RemapBoxX" Grid.Row="2" Grid.Column="1" VerticalAlignment="Center"
-                                      SelectionChanged="Remap_Changed"/>
+                                <!-- Direksiyon göstergesi -->
+                                <StackPanel Grid.Column="0">
+                                    <Grid Width="220" Height="220">
+                                        <Ellipse Stroke="{DynamicResource ControlBorderBrush}" StrokeThickness="14"/>
+                                        <Grid>
+                                            <Grid.RenderTransform>
+                                                <RotateTransform x:Name="WheelRotate" Angle="0" CenterX="110" CenterY="110"/>
+                                            </Grid.RenderTransform>
+                                            <Rectangle Width="150" Height="7" RadiusX="3.5" RadiusY="3.5"
+                                                       Fill="{DynamicResource ControlBorderBrush}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            <Rectangle Width="7" Height="86" RadiusX="3.5" RadiusY="3.5"
+                                                       Fill="{DynamicResource AccentBrush}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,20,0,0"/>
+                                        </Grid>
+                                        <Ellipse Width="34" Height="34" Fill="{DynamicResource PanelBrush}"/>
+                                    </Grid>
+                                    <TextBlock x:Name="RaceAngleText" Text="0.0°" FontSize="30" FontWeight="Bold"
+                                               TextAlignment="Center" Margin="0,10,0,0"/>
+                                    <TextBlock x:Name="RaceStateText" Text="" TextAlignment="Center" FontSize="12"
+                                               Foreground="{DynamicResource SubtleTextBrush}"/>
+                                </StackPanel>
 
-                            <TextBlock x:Name="RemapLabelY" Text="Y" Grid.Row="3" VerticalAlignment="Center"
-                                       FontWeight="Bold" FontSize="17" FontFamily="Segoe UI Symbol"/>
-                            <ComboBox x:Name="RemapBoxY" Grid.Row="3" Grid.Column="1" VerticalAlignment="Center"
-                                      SelectionChanged="Remap_Changed"/>
+                                <!-- Çıktı + ayarlar -->
+                                <StackPanel Grid.Column="1" Margin="26,4,0,0">
+                                    <TextBlock x:Name="RaceOutLabel" Text="Stick output" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                    <Grid Width="320" Height="16" HorizontalAlignment="Left">
+                                        <Border Background="{DynamicResource TrackOffBrush}" CornerRadius="8"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border x:Name="OutLeft" Grid.Column="0" Width="0" HorizontalAlignment="Right"
+                                                    Background="{DynamicResource AccentBrush}" CornerRadius="8,0,0,8"/>
+                                            <Border x:Name="OutRight" Grid.Column="1" Width="0" HorizontalAlignment="Left"
+                                                    Background="{DynamicResource AccentBrush}" CornerRadius="0,8,8,0"/>
+                                        </Grid>
+                                        <Rectangle Width="2" Fill="{DynamicResource SubtleTextBrush}" HorizontalAlignment="Center"/>
+                                    </Grid>
+                                    <TextBlock x:Name="RaceOutText" Text="0.00" Margin="0,6,0,16" FontFamily="Consolas"
+                                               Foreground="{DynamicResource SubtleTextBrush}"/>
 
-                            <TextBlock x:Name="RemapLabelLB" Text="LB" Grid.Row="4" VerticalAlignment="Center"
-                                       FontWeight="Bold" FontSize="15"/>
-                            <ComboBox x:Name="RemapBoxLB" Grid.Row="4" Grid.Column="1" VerticalAlignment="Center"
-                                      SelectionChanged="Remap_Changed"/>
+                                    <!-- Profil (oyuna özel ayarlar) -->
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                        <TextBlock x:Name="RaceProfileLabel" Text="Profile" VerticalAlignment="Center" Width="120"/>
+                                        <ComboBox x:Name="RaceProfileCombo" Width="220" VerticalContentAlignment="Center"
+                                                  SelectionChanged="RaceProfile_Changed"/>
+                                        <Button x:Name="RaceProfileResetBtn" Margin="8,0,0,0" Padding="10,5" FontSize="12"
+                                                Content="Reset" Click="RaceProfileReset_Click"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="120,8,0,0">
+                                        <CheckBox x:Name="RaceAutoEnableCheck" Content="Turn steering on automatically in this game"
+                                                  Click="RaceAutoEnable_Click" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="RaceProfileHint" Margin="120,6,0,12" FontSize="11.5" TextWrapping="Wrap"
+                                               Width="340" HorizontalAlignment="Left"
+                                               Foreground="{DynamicResource SubtleTextBrush}"/>
 
-                            <TextBlock x:Name="RemapLabelRB" Text="RB" Grid.Row="5" VerticalAlignment="Center"
-                                       FontWeight="Bold" FontSize="15"/>
-                            <ComboBox x:Name="RemapBoxRB" Grid.Row="5" Grid.Column="1" VerticalAlignment="Center"
-                                      SelectionChanged="Remap_Changed"/>
-                        </Grid>
+                                    <!-- Yön (kalibrasyon bunu kendi bulur; yine de elle çevrilebilir) -->
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                        <TextBlock x:Name="RaceAxisLabel" Text="Direction" VerticalAlignment="Center" Width="120"/>
+                                        <CheckBox x:Name="RaceInvertCheck" Content="Invert"
+                                                  Click="RaceInvert_Click" VerticalAlignment="Center"/>
+                                    </StackPanel>
 
-                        <Button x:Name="RemapResetBtn" HorizontalAlignment="Left" Margin="0,14,0,0"
-                                Click="RemapReset_Click"/>
-                     </StackPanel>
+                                    <!-- Kilit açısı -->
+                                    <Grid Margin="0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="120"/>
+                                            <ColumnDefinition Width="220"/>
+                                            <ColumnDefinition Width="60"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="RaceLockLabel" Text="Full lock" VerticalAlignment="Center"/>
+                                        <Slider x:Name="RaceLockSlider" Grid.Column="1" VerticalAlignment="Center"
+                                                Minimum="20" Maximum="220" TickFrequency="5" IsSnapToTickEnabled="True"
+                                                ValueChanged="RaceLock_Changed" LostMouseCapture="Slider_Committed"/>
+                                        <TextBlock x:Name="RaceLockValue" Grid.Column="2" TextAlignment="Right"
+                                                   VerticalAlignment="Center" Foreground="{DynamicResource SubtleTextBrush}"/>
+                                    </Grid>
+                                    <!-- Ölü bölge -->
+                                    <Grid Margin="0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="120"/>
+                                            <ColumnDefinition Width="220"/>
+                                            <ColumnDefinition Width="60"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="RaceDeadLabel" Text="Deadzone" VerticalAlignment="Center"/>
+                                        <Slider x:Name="RaceDeadSlider" Grid.Column="1" VerticalAlignment="Center"
+                                                Minimum="0" Maximum="15" TickFrequency="1" IsSnapToTickEnabled="True"
+                                                ValueChanged="RaceDead_Changed" LostMouseCapture="Slider_Committed"/>
+                                        <TextBlock x:Name="RaceDeadValue" Grid.Column="2" TextAlignment="Right"
+                                                   VerticalAlignment="Center" Foreground="{DynamicResource SubtleTextBrush}"/>
+                                    </Grid>
+                                    <!-- Expo -->
+                                    <Grid Margin="0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="120"/>
+                                            <ColumnDefinition Width="220"/>
+                                            <ColumnDefinition Width="60"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="RaceExpoLabel" Text="Expo" VerticalAlignment="Center"/>
+                                        <Slider x:Name="RaceExpoSlider" Grid.Column="1" VerticalAlignment="Center"
+                                                Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                                                ValueChanged="RaceExpo_Changed" LostMouseCapture="Slider_Committed"/>
+                                        <TextBlock x:Name="RaceExpoValue" Grid.Column="2" TextAlignment="Right"
+                                                   VerticalAlignment="Center" Foreground="{DynamicResource SubtleTextBrush}"/>
+                                    </Grid>
+                                    <!-- Anti-deadzone (oyunun kendi ölü bölgesini telafi eder) -->
+                                    <Grid Margin="0,4,0,14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="120"/>
+                                            <ColumnDefinition Width="220"/>
+                                            <ColumnDefinition Width="60"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="RaceAdzLabel" Text="Anti-deadzone" VerticalAlignment="Center"/>
+                                        <Slider x:Name="RaceAdzSlider" Grid.Column="1" VerticalAlignment="Center"
+                                                Minimum="0" Maximum="40" TickFrequency="1" IsSnapToTickEnabled="True"
+                                                ValueChanged="RaceAdz_Changed" LostMouseCapture="Slider_Committed"/>
+                                        <TextBlock x:Name="RaceAdzValue" Grid.Column="2" TextAlignment="Right"
+                                                   VerticalAlignment="Center" Foreground="{DynamicResource SubtleTextBrush}"/>
+                                    </Grid>
+
+                                    <!-- Yerçekimi kilidi: sıfır noktasının kaymasını engeller -->
+                                    <CheckBox x:Name="RaceGravLockCheck" Margin="0,0,0,2"
+                                              Checked="RaceGravLock_Changed" Unchecked="RaceGravLock_Changed">
+                                        <TextBlock x:Name="RaceGravLockLabel" Text="Gravity lock (stops zero drift)"/>
+                                    </CheckBox>
+                                    <TextBlock x:Name="RaceGravLockHint" Margin="26,0,0,14" FontSize="11"
+                                               TextWrapping="Wrap" MaxWidth="380" HorizontalAlignment="Left"
+                                               Foreground="{DynamicResource SubtleTextBrush}"
+                                               Text="Uses gravity as an absolute reference whenever you are only turning the wheel, so the zero point can never drift away."/>
+
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button x:Name="RaceCalibWheelBtn" Style="{StaticResource PrimaryButton}"
+                                                Content="Calibrate" Click="RaceCalibrateWheel_Click"/>
+                                        <Button x:Name="RaceRecenterBtn" Margin="8,0,0,0"
+                                                Content="Recenter" Click="RaceRecenter_Click"/>
+                                        <Button x:Name="RaceRecordBtn" Margin="8,0,0,0" Content="Record 20s"
+                                                Click="RaceRecord_Click"/>
+                                    </StackPanel>
+
+                                    <!-- Rehberli kalibrasyon sihirbazı -->
+                                    <Border x:Name="RaceCalPanel" Visibility="Collapsed" Margin="0,14,0,0"
+                                            Padding="18,16" CornerRadius="14" Width="460" HorizontalAlignment="Left"
+                                            Background="{DynamicResource PanelBrush}"
+                                            BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1.5">
+                                        <StackPanel>
+                                            <TextBlock x:Name="RaceCalStep" Text="" FontSize="15" FontWeight="Bold"/>
+                                            <TextBlock x:Name="RaceCalHint" Text="" Margin="0,7,0,12" TextWrapping="Wrap"
+                                                       LineHeight="19" Foreground="{DynamicResource TextBrush}"/>
+                                            <Grid Height="10" Margin="0,0,0,8">
+                                                <Border Background="{DynamicResource TrackOffBrush}" CornerRadius="5"/>
+                                                <Border x:Name="RaceCalBar" Width="0" HorizontalAlignment="Left"
+                                                        Background="{DynamicResource AccentGradient}" CornerRadius="5"/>
+                                            </Grid>
+                                            <TextBlock x:Name="RaceCalMeter" Text="" FontFamily="Consolas" FontSize="12"
+                                                       Foreground="{DynamicResource SubtleTextBrush}"/>
+                                            <Button x:Name="RaceCalCancelBtn" Content="Cancel" HorizontalAlignment="Left"
+                                                    Margin="0,12,0,0" Padding="14,5" FontSize="12"
+                                                    Click="RaceCalCancel_Click"/>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Oyuna gönderim (sanal Xbox kolu) -->
+                                    <TextBlock x:Name="RaceOutputTitle" Text="Send to game" FontWeight="SemiBold" Margin="0,20,0,6"/>
+                                    <Grid Margin="0,4" Width="380" HorizontalAlignment="Left">
+                                        <TextBlock x:Name="RaceWheelModeLabel" Text="Virtual Xbox pad (steering on left stick)"
+                                                   VerticalAlignment="Center" FontSize="12.5"/>
+                                        <CheckBox x:Name="RaceWheelModeCheck" HorizontalAlignment="Right"
+                                                  Click="RaceWheelMode_Click"/>
+                                    </Grid>
+                                    <Grid Margin="0,4" Width="380" HorizontalAlignment="Left">
+                                        <TextBlock x:Name="RacePassLabel" Text="Also pass through buttons / triggers"
+                                                   VerticalAlignment="Center" FontSize="12.5"/>
+                                        <CheckBox x:Name="RacePassCheck" IsChecked="True" HorizontalAlignment="Right"
+                                                  Click="RacePass_Click"/>
+                                    </Grid>
+                                    <TextBlock x:Name="RaceOutputStatus" Margin="0,8,0,0" TextWrapping="Wrap" Width="440"
+                                               HorizontalAlignment="Left" LineHeight="18"
+                                               Foreground="{DynamicResource SubtleTextBrush}"/>
+
+                                    <!-- Titreşim (dokunsal geri bildirim) -->
+                                    <TextBlock x:Name="RaceHapticTitle" Text="Vibration" FontWeight="SemiBold" Margin="0,20,0,6"/>
+                                    <TextBlock x:Name="RaceHapticNote" TextWrapping="Wrap" Width="440" HorizontalAlignment="Left"
+                                               FontSize="11.5" LineHeight="17" Margin="0,0,0,8"
+                                               Foreground="{DynamicResource SubtleTextBrush}"/>
+                                    <Grid Margin="0,4" Width="380" HorizontalAlignment="Left">
+                                        <TextBlock x:Name="RaceHapticCenterLabel" Text="Feel the centre"
+                                                   VerticalAlignment="Center" FontSize="12.5"/>
+                                        <CheckBox x:Name="RaceHapticCenterCheck" HorizontalAlignment="Right"
+                                                  Click="RaceHapticCenter_Click"/>
+                                    </Grid>
+                                    <Grid Margin="0,4" Width="380" HorizontalAlignment="Left">
+                                        <TextBlock x:Name="RaceHapticGameLabel" Text="Pass the game's rumble to the pad"
+                                                   VerticalAlignment="Center" FontSize="12.5"/>
+                                        <CheckBox x:Name="RaceHapticGameCheck" HorizontalAlignment="Right"
+                                                  Click="RaceHapticGame_Click"/>
+                                    </Grid>
+                                    <Grid Margin="0,4,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="120"/>
+                                            <ColumnDefinition Width="220"/>
+                                            <ColumnDefinition Width="60"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="RaceHapticStrengthLabel" Text="Strength" VerticalAlignment="Center"/>
+                                        <Slider x:Name="RaceHapticSlider" Grid.Column="1" VerticalAlignment="Center"
+                                                Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                                                ValueChanged="RaceHaptic_Changed" LostMouseCapture="Slider_Committed"/>
+                                        <TextBlock x:Name="RaceHapticValue" Grid.Column="2" TextAlignment="Right"
+                                                   VerticalAlignment="Center" Foreground="{DynamicResource SubtleTextBrush}"/>
+                                    </Grid>
+
+                                    <!-- Ham sensör (eksen doğrulaması için) -->
+                                    <TextBlock x:Name="RaceRawTitle" Text="Raw sensors" FontWeight="SemiBold" Margin="0,18,0,6"/>
+                                    <TextBlock x:Name="RaceRawText" FontFamily="Consolas" FontSize="12"
+                                               Foreground="{DynamicResource SubtleTextBrush}" LineHeight="18"/>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
                     </ScrollViewer>
 
                 </Grid>

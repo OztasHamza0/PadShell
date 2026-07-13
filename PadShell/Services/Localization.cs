@@ -29,6 +29,7 @@ public static class L
             "Taradığın veya eklediğin oyunlar. Birini seçip Başlat'a bas (veya çift tıkla) — açılınca otomatik Game Mode'a geçer."),
         ["Games_Col"] = ("Game", "Oyun"),
         ["Btn_Launch"] = ("▶ Launch", "▶ Başlat"),
+        ["Btn_ChangeExe"] = ("Change .exe", "Exe değiştir"),
         ["Games_Count"] = ("{0} games", "{0} oyun"),
         ["Nav_Settings"] = ("Settings", "Ayarlar"),
         ["Nav_Rules"] = ("App Rules", "Uygulama Kuralları"),
@@ -122,6 +123,7 @@ public static class L
         ["Opt_RB"] = ("RB — Alt-Tab (next) · Symbols", "RB — Alt-Tab (sonraki) · Sembol"),
 
         // Tepsi menüsü
+        ["Tray_Show"] = ("Show PadShell", "PadShell'i Göster"),
         ["Tray_Enabled"] = ("PadShell enabled", "PadShell etkin"),
         ["Tray_ToggleMode"] = ("Toggle active window's mode", "Aktif pencerenin modunu değiştir"),
         ["Tray_Profiles"] = ("Profile", "Profil"),
@@ -133,6 +135,10 @@ public static class L
         ["Balloon_Bg"] = (
             "Still running in the background. Right-click the tray icon to exit.",
             "Arka planda çalışmaya devam ediyor. Çıkmak için tepsi ikonuna sağ tıklayın."),
+        ["Welcome_Title"] = ("Welcome to PadShell 🎮", "PadShell'e hoş geldin 🎮"),
+        ["Welcome_Msg"] = (
+            "Plug in a controller. D-pad navigates, A selects, left stick is the mouse, hold PS for the quick menu. See the Controls Guide tab for everything.",
+            "Bir kol bağla. D-pad ile gez, A ile seç, sol analog fare, PS'i basılı tut = hızlı menü. Her şey için Kullanım Kılavuzu sekmesine bak."),
         ["Balloon_SteamT"] = ("PadShell — Steam detected", "PadShell — Steam algılandı"),
         ["Balloon_Steam"] = (
             "To avoid double input, disable Steam → Settings → Controller → 'Desktop Configuration'.",

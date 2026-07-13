@@ -11,3 +11,9 @@ publish/
 
 # Kullanıcı ayarları (çalışma zamanında oluşur)
 config.json
+
+# Kişisel dosyalar — repoya ASLA girmeyecek
+benimfotolarım-git push edilmicek klasör/
+
+# IMU kayıtları (teşhis için, çalışma zamanında oluşur)
+imu-log*.csv

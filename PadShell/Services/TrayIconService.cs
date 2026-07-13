@@ -19,6 +19,7 @@ public sealed class TrayIconService : IDisposable
     public event Action<string>? ProfileSelected;
 
     private readonly WinForms.NotifyIcon _notifyIcon;
+    private readonly WinForms.ToolStripMenuItem _showItem;
     private readonly WinForms.ToolStripMenuItem _enabledItem;
     private readonly WinForms.ToolStripMenuItem _toggleModeItem;
     private readonly WinForms.ToolStripMenuItem _profilesItem;
@@ -32,6 +33,9 @@ public sealed class TrayIconService : IDisposable
 
     public TrayIconService()
     {
+        _showItem = new WinForms.ToolStripMenuItem { Font = new Drawing.Font(WinForms.Control.DefaultFont, Drawing.FontStyle.Bold) };
+        _showItem.Click += (_, _) => ShowWindowRequested?.Invoke();
+
         _enabledItem = new WinForms.ToolStripMenuItem { Checked = true, CheckOnClick = true };
         _enabledItem.CheckedChanged += (_, _) => EnabledChanged?.Invoke(_enabledItem.Checked);
 
@@ -50,6 +54,8 @@ public sealed class TrayIconService : IDisposable
         _exitItem.Click += (_, _) => ExitRequested?.Invoke();
 
         var menu = new WinForms.ContextMenuStrip();
+        menu.Items.Add(_showItem);
+        menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add(_enabledItem);
         menu.Items.Add(_toggleModeItem);
         menu.Items.Add(_profilesItem);
@@ -74,6 +80,7 @@ public sealed class TrayIconService : IDisposable
     /// <summary>Menü metinlerini aktif dile göre yeniler.</summary>
     public void ApplyLanguage()
     {
+        _showItem.Text = L.T("Tray_Show");
         _enabledItem.Text = L.T("Tray_Enabled");
         _toggleModeItem.Text = L.T("Tray_ToggleMode");
         _profilesItem.Text = L.T("Tray_Profiles");

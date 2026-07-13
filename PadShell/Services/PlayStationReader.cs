@@ -12,6 +12,15 @@ public readonly record struct PadReading(
     short LX, short LY, short RX, short RY, byte LT, byte RT, bool Guide);
 
 /// <summary>
+/// Kolun hareket sensörleri (HAM değerler). Ölçekler ölçüldü (bkz. SteeringService):
+/// gyro 16.384 LSB = 1 °/s (±2000 °/s tam skala), ivmeölçer 8192 LSB = 1 g.
+/// (Linux sürücüsündeki 1024, FABRİKA KALİBRASYONLU veriler içindir — ham rapor için değil.)
+/// Gyro = açısal HIZ (°/s), ivmeölçer = yerçekimi yönü (mutlak açı için).
+/// </summary>
+public readonly record struct ImuReading(
+    bool Valid, short GyroX, short GyroY, short GyroZ, short AccelX, short AccelY, short AccelZ);
+
+/// <summary>
 /// DualShock 4 ve DualSense kollarını DOĞRUDAN HID'den okur (DS4Windows'a gerek
 /// kalmadan). Kol XInput'ta görünmese bile — örn. DS4Windows "DualShock" çıkışında
 /// ya da hiç aracı yokken — buradan okunur. Böylece oyun kolu native PlayStation
@@ -49,6 +58,22 @@ public sealed class PlayStationReader : IDisposable
     private int _stick2Packed;      // [RX:16][RY:16] işaretli
     private volatile int _triggers; // [LT:8][RT:8]
     private volatile bool _guide;   // PS butonu
+    private volatile bool _touchpad;// Touchpad tıklaması
+
+    /// <summary>Touchpad'e basılı mı. Oyuna aktarılmaz — direksiyonu ortalamak için kullanılır.</summary>
+    public bool TouchpadClick => _touchpad;
+    private long _gyroPacked;       // [gz:16][gy:16][gx:16] işaretli
+    private long _accelPacked;      // [az:16][ay:16][ax:16] işaretli
+    private volatile bool _hasImu;  // rapor IMU alanlarını içeriyor mu
+
+    // ---- Titreşim çıkışı ----
+    // Okuma thread'i akışı açar; titreşimi BAŞKA bir thread (direksiyon döngüsü) yazar.
+    private HidStream? _stream;
+    private volatile bool _bluetooth;   // rapor kimliğinden belirlenir (0x11 / 0x31 = BT)
+    private volatile int _maxOut = 78;  // cihazın bildirdiği çıkış raporu uzunluğu
+    private readonly object _writeLock = new();
+    private byte _lastWeak, _lastStrong;
+    private long _lastRumbleMs;
 
     public PlayStationReader()
     {
@@ -73,6 +98,115 @@ public sealed class PlayStationReader : IDisposable
             (short)(stick2 >> 16), (short)(stick2 & 0xFFFF),
             (byte)(trig >> 8), (byte)(trig & 0xFF),
             _guide);
+    }
+
+    /// <summary>Hareket sensörlerinin son okuması (direksiyon motoru için).</summary>
+    public ImuReading GetImu()
+    {
+        if (!_connected || !_hasImu) return default;
+
+        long g = Volatile.Read(ref _gyroPacked);
+        long a = Volatile.Read(ref _accelPacked);
+
+        return new ImuReading(
+            true,
+            (short)g, (short)(g >> 16), (short)(g >> 32),
+            (short)a, (short)(a >> 16), (short)(a >> 32));
+    }
+
+    /// <summary>
+    /// Kolun titreşim motorlarını sürer. weak = küçük/hızlı motor (ince cızırtı),
+    /// strong = büyük/yavaş motor (tok gümbürtü).
+    ///
+    /// DİKKAT — bu motorlar direksiyonu MERKEZE İTEMEZ. ERM (eksantrik dönen kütle)
+    /// motorlarıdır: merkezden kaçık bir ağırlığı döndürürler, ürettikleri kuvvet DÖNEN
+    /// bir vektördür ve bir turda ortalaması TAM SIFIRDIR. Sürekli yönlü tork üretemezler.
+    /// (Ölçek: hızlanma tepki torku ~1 mN·m; kolu çevirmek için gereken ~0.1-0.5 N·m —
+    /// yaklaşık 300 kat küçük, üstelik yavaşlarken ters yöne dönüp toplamda sıfırlanıyor.)
+    /// Titreşim burada merkezi HİSSETTİRMEK için kullanılır, itmek için değil.
+    ///
+    /// USB'de çıkış raporu 0x05, Bluetooth'ta 0x11 + sonuna CRC32 gerekir.
+    /// </summary>
+    public void SetRumble(byte weak, byte strong)
+    {
+        HidStream? s = _stream;
+        if (s == null || !_connected) return;
+
+        // Değişmediyse yazma (BT bant genişliğini boğmayalım), ama arada bir tazele
+        long now = Environment.TickCount64;
+        bool same = weak == _lastWeak && strong == _lastStrong;
+        if (same && now - _lastRumbleMs < 250) return;
+        if (!same && now - _lastRumbleMs < 8) return; // en fazla ~125 Hz
+
+        lock (_writeLock)
+        {
+            try
+            {
+                byte[] buf;
+                if (_bluetooth)
+                {
+                    buf = new byte[_maxOut];
+                    buf[0] = 0x11;
+                    buf[1] = 0xC0; // poll rate
+                    buf[2] = 0x20;
+                    buf[3] = 0xF3; // titreşim + ışık çubuğu etkin
+                    buf[4] = 0x04;
+                    buf[5] = 0x00;
+                    buf[6] = weak;   // küçük motor (sağ)
+                    buf[7] = strong; // büyük motor (sol)
+                    buf[8] = 0x00;   // R
+                    buf[9] = 0x20;   // G
+                    buf[10] = 0x40;  // B (hafif mavi)
+
+                    // CRC32: 0xA2 (BT output report öneki) + buf[0..73] üzerinden
+                    uint crc = Crc32(0xA2, buf, 0, 74);
+                    buf[74] = (byte)(crc & 0xFF);
+                    buf[75] = (byte)((crc >> 8) & 0xFF);
+                    buf[76] = (byte)((crc >> 16) & 0xFF);
+                    buf[77] = (byte)((crc >> 24) & 0xFF);
+                }
+                else
+                {
+                    buf = new byte[_maxOut];
+                    buf[0] = 0x05;
+                    buf[1] = 0xF7; // titreşim + ışık çubuğu etkin
+                    buf[2] = 0x04;
+                    buf[3] = 0x00;
+                    buf[4] = weak;
+                    buf[5] = strong;
+                    buf[6] = 0x00;
+                    buf[7] = 0x20;
+                    buf[8] = 0x40;
+                }
+
+                s.Write(buf);
+                _lastWeak = weak;
+                _lastStrong = strong;
+                _lastRumbleMs = now;
+            }
+            catch
+            {
+                // kol koptu / yazma başarısız — okuma döngüsü zaten yeniden bağlanacak
+            }
+        }
+    }
+
+    /// <summary>DS4'ün Bluetooth çıkış raporu için CRC-32 (IEEE, yansımalı).</summary>
+    private static uint Crc32(byte prefix, byte[] data, int offset, int count)
+    {
+        uint crc = 0xFFFFFFFF;
+        crc = Crc32Step(crc, prefix);
+        for (int i = 0; i < count; i++)
+            crc = Crc32Step(crc, data[offset + i]);
+        return ~crc;
+    }
+
+    private static uint Crc32Step(uint crc, byte b)
+    {
+        crc ^= b;
+        for (int k = 0; k < 8; k++)
+            crc = (crc >> 1) ^ (0xEDB88320u & (uint)(-(int)(crc & 1)));
+        return crc;
     }
 
     private void Loop()
@@ -100,6 +234,9 @@ public sealed class PlayStationReader : IDisposable
             using (stream)
             {
                 stream.ReadTimeout = 500; // kısa timeout → kapanışta thread çabuk çıkar
+                // Windows HID, çıkış tamponunun cihazın bildirdiği tam uzunlukta olmasını bekler.
+                _maxOut = Math.Max(78, device.GetMaxOutputReportLength());
+                _stream = stream;         // titreşim yazımı başka thread'den bu akışı kullanır
                 var buffer = new byte[Math.Max(64, device.GetMaxInputReportLength())];
 
                 while (_running)
@@ -118,6 +255,7 @@ public sealed class PlayStationReader : IDisposable
                 }
             }
 
+            _stream = null;
             SetConnected(false);
         }
     }
@@ -161,17 +299,21 @@ public sealed class PlayStationReader : IDisposable
         int baseIndex;     // sol stick X'in indeksi
         int buttonsIndex;  // ilk buton baytının indeksi (dpad+face)
         int triggerIndex;  // L2 analog baytının indeksi
+        int gyroIndex;     // gyro X'in indeksi (3 × int16 LE)
+        int accelIndex;    // ivmeölçer X'in indeksi (3 × int16 LE)
 
         if (model == PadModel.DualShock4)
         {
-            if (reportId == 0x01) { baseIndex = 1; buttonsIndex = 5; triggerIndex = 8; }       // USB
-            else if (reportId == 0x11) { baseIndex = 3; buttonsIndex = 7; triggerIndex = 10; } // Bluetooth
+            // USB: gyro@13, accel@19. Bluetooth raporunda yük 2 bayt kaymıştır.
+            if (reportId == 0x01) { baseIndex = 1; buttonsIndex = 5; triggerIndex = 8; gyroIndex = 13; accelIndex = 19; _bluetooth = false; }
+            else if (reportId == 0x11) { baseIndex = 3; buttonsIndex = 7; triggerIndex = 10; gyroIndex = 15; accelIndex = 21; _bluetooth = true; }
             else return;
         }
         else // DualSense
         {
-            if (reportId == 0x01) { baseIndex = 1; buttonsIndex = 8; triggerIndex = 5; }        // USB
-            else if (reportId == 0x31) { baseIndex = 2; buttonsIndex = 9; triggerIndex = 6; }   // Bluetooth
+            // USB: gyro@16, accel@22. Bluetooth raporunda yük 1 bayt kaymıştır.
+            if (reportId == 0x01) { baseIndex = 1; buttonsIndex = 8; triggerIndex = 5; gyroIndex = 16; accelIndex = 22; _bluetooth = false; }
+            else if (reportId == 0x31) { baseIndex = 2; buttonsIndex = 9; triggerIndex = 6; gyroIndex = 17; accelIndex = 23; _bluetooth = true; }
             else return;
         }
 
@@ -217,7 +359,9 @@ public sealed class PlayStationReader : IDisposable
         if ((b2 & 0x20) != 0) buttons |= GamepadButtons.Start;          // Options
         if ((b2 & 0x40) != 0) buttons |= GamepadButtons.LeftThumb;      // L3
         if ((b2 & 0x80) != 0) buttons |= GamepadButtons.RightThumb;     // R3
-        _guide = (b3 & 0x01) != 0; // PS butonu (b3 bit1 = touchpad, kullanılmıyor)
+        _guide = (b3 & 0x01) != 0;    // PS butonu
+        _touchpad = (b3 & 0x02) != 0; // Touchpad tıklaması — X360'ta karşılığı yok, oyuna
+                                      // gitmez; bu yüzden "direksiyonu ortala" için serbest.
 
         // Stick'leri XInput short aralığına çevir (128 = merkez).
         // Y ekseni ters: PS'de aşağı = büyük değer, XInput'ta yukarı = pozitif.
@@ -231,6 +375,23 @@ public sealed class PlayStationReader : IDisposable
         Volatile.Write(ref _stickPacked, (sLX << 16) | (ushort)sLY);
         Volatile.Write(ref _stick2Packed, (sRX << 16) | (ushort)sRY);
         _triggers = (lt << 8) | rt;
+
+        // Hareket sensörleri (direksiyon motoru). Kısa raporlarda bulunmaz — atla.
+        if (len >= accelIndex + 6)
+        {
+            short gx = BitConverter.ToInt16(b, gyroIndex);
+            short gy = BitConverter.ToInt16(b, gyroIndex + 2);
+            short gz = BitConverter.ToInt16(b, gyroIndex + 4);
+            short ax = BitConverter.ToInt16(b, accelIndex);
+            short ay = BitConverter.ToInt16(b, accelIndex + 2);
+            short az = BitConverter.ToInt16(b, accelIndex + 4);
+
+            Volatile.Write(ref _gyroPacked,
+                (ushort)gx | ((long)(ushort)gy << 16) | ((long)(ushort)gz << 32));
+            Volatile.Write(ref _accelPacked,
+                (ushort)ax | ((long)(ushort)ay << 16) | ((long)(ushort)az << 32));
+            _hasImu = true;
+        }
     }
 
     private void SetConnected(bool value)
@@ -242,8 +403,12 @@ public sealed class PlayStationReader : IDisposable
             _btnBits = 0;
             Volatile.Write(ref _stickPacked, 0);
             Volatile.Write(ref _stick2Packed, 0);
+            Volatile.Write(ref _gyroPacked, 0);
+            Volatile.Write(ref _accelPacked, 0);
             _triggers = 0;
             _guide = false;
+            _touchpad = false;
+            _hasImu = false;
         }
         ConnectionChanged?.Invoke(value);
     }

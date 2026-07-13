@@ -32,11 +32,133 @@ public sealed class GameEntry
     public string Name { get; set; } = "";
     public string ProcessName { get; set; } = "";
     public string ExePath { get; set; } = "";
+
+    /// <summary>Steam appid'si — dikey kapak görselini bulmak için (Steam oyunları).</summary>
+    public string AppId { get; set; } = "";
+
+    /// <summary>Çözülmüş kapak görseli yolu (600x900). Boşsa AppId'den yeniden çözülür.</summary>
+    public string CoverPath { get; set; } = "";
+}
+
+/// <summary>
+/// Bir direksiyon profilinin "hissi". Oyuna göre değişir: F1'de bileğin yettiği kadar
+/// (ör. 80°) tam kilit istersin, bir arcade oyununda daha geniş bir aralık.
+/// Dönüş EKSENİ buraya girmez — o kolu nasıl tuttuğuna bağlıdır, oyuna değil (global).
+/// </summary>
+public sealed class SteeringProfile
+{
+    /// <summary>
+    /// Bu oyun öne geldiğinde direksiyon modu (sanal Xbox kolu) KENDİLİĞİNDEN açılsın mı?
+    /// Oyundan çıkınca yine kendiliğinden kapanır.
+    /// </summary>
+    public bool AutoEnable { get; set; }
+
+    /// <summary>Tam kilide (stick %100) ulaşmak için gereken fiziksel çevirme açısı (°).</summary>
+    public double LockDegrees { get; set; } = 90;
+
+    public double DeadzoneDegrees { get; set; } = 2;
+    public double Expo { get; set; } = 0.3;
+    public bool Invert { get; set; }
+
+    /// <summary>Oyunun kendi ölü bölgesini telafi eder (çoğu oyun |stick| &lt; ~0.10'u yok sayar).</summary>
+    public double AntiDeadzone { get; set; } = 0.10;
+
+    /// <summary>Yerçekimi vektörü yumuşatması (el titremesini bastırır).</summary>
+    public double Smoothing { get; set; } = 0.6;
+
+    public SteeringProfile Clone() => new()
+    {
+        AutoEnable = AutoEnable,
+        LockDegrees = LockDegrees,
+        DeadzoneDegrees = DeadzoneDegrees,
+        Expo = Expo,
+        Invert = Invert,
+        AntiDeadzone = AntiDeadzone,
+        Smoothing = Smoothing
+    };
+}
+
+/// <summary>Hareketle direksiyon ayarları (Racing sayfası).</summary>
+public sealed class SteeringConfig
+{
+    // ---- Dönüş ekseni: GLOBAL (kolu nasıl tuttuğuna bağlı, oyuna değil) ----
+    /// <summary>Ölçülmüş dönüş ekseni (kolun gövde çerçevesinde birim vektör).</summary>
+    public bool AxisCalibrated { get; set; }
+    public double AxisX { get; set; }
+    public double AxisY { get; set; }
+    public double AxisZ { get; set; }
+
+    /// <summary>
+    /// Eksen GYRO'dan mı ölçüldü? Eski sürümler ekseni yerçekiminin düzleminden çıkarıyordu;
+    /// o yöntem, kullanıcı süpürürken biraz da eğerse kirleniyordu (ölçüldü: eksen, burun
+    /// kaldırma ekseninden 90° yerine 73.5° uzak → %25 sızıntı). Bu bayrak false ise kayıtlı
+    /// eksen ESKİ yöntemle bulunmuştur → güvenilmez, yeniden kalibre edilir.
+    /// </summary>
+    public bool AxisFromGyro { get; set; }
+
+    /// <summary>
+    /// Yerçekimi kilidi: sıfır noktasının zamanla kaymasını engeller. Kol yalnızca direksiyon
+    /// ekseni etrafında dönüyorsa yerçekimi mutlak açıyı verir (sürüklenmez) — o an gyro'nun
+    /// biriktirdiği hata silinir. Hareket saf değilse (eğme, masaya koyma) kendiliğinden kapanır.
+    /// Eksen dikeye çok yakınsa ölçüm imkânsızdır; yine kendiliğinden devre dışı kalır.
+    /// Bu da kolu nasıl tuttuğuna bağlıdır → GLOBAL, oyuna özel değil.
+    /// </summary>
+    public bool GravityLock { get; set; } = true;
+
+    // ---- Varsayılan profil (düz alanlar — eski config.json'larla uyumlu kalsın diye) ----
+    public double LockDegrees { get; set; } = 90;
+    public double DeadzoneDegrees { get; set; } = 2;
+    public double Expo { get; set; } = 0.3;
+    public bool Invert { get; set; }
+    public double AntiDeadzone { get; set; } = 0.10;
+    public double Smoothing { get; set; } = 0.6;
+
+    /// <summary>Oyuna özel profiller: process adı → profil. Oyun açılınca otomatik uygulanır.</summary>
+    public Dictionary<string, SteeringProfile> Games { get; set; } = new();
+
+    // ---- Titreşim (dokunsal geri bildirim) ----
+    /// <summary>Merkez hissi: titreşim açıyla artar, merkezde susar + merkez tıkırtısı + kilit uyarısı.</summary>
+    public bool HapticCenter { get; set; } = true;
+
+    /// <summary>Oyunun gönderdiği titreşimi (kerb, fren kilitlenmesi) fiziksel kola aktar.</summary>
+    public bool HapticGameRumble { get; set; } = true;
+
+    /// <summary>Titreşim şiddeti (0..1).</summary>
+    public double HapticStrength { get; set; } = 0.6;
+
+    /// <summary>Varsayılan profili düz alanlardan üretir.</summary>
+    public SteeringProfile DefaultProfile() => new()
+    {
+        LockDegrees = LockDegrees,
+        DeadzoneDegrees = DeadzoneDegrees,
+        Expo = Expo,
+        Invert = Invert,
+        AntiDeadzone = AntiDeadzone,
+        Smoothing = Smoothing
+    };
+
+    /// <summary>Varsayılan profili düz alanlara geri yazar.</summary>
+    public void SetDefaultProfile(SteeringProfile p)
+    {
+        LockDegrees = p.LockDegrees;
+        DeadzoneDegrees = p.DeadzoneDegrees;
+        Expo = p.Expo;
+        Invert = p.Invert;
+        AntiDeadzone = p.AntiDeadzone;
+        Smoothing = p.Smoothing;
+    }
+
+    /// <summary>Bir process için geçerli profil (özel yoksa varsayılan).</summary>
+    public SteeringProfile ProfileFor(string processName) =>
+        Games.TryGetValue(processName, out SteeringProfile? p) ? p : DefaultProfile();
 }
 
 /// <summary>config.json içeriği (uygulama klasöründe durur).</summary>
 public sealed class PadShellConfig
 {
+    /// <summary>Hareketle direksiyon (Racing) ayarları.</summary>
+    public SteeringConfig Steering { get; set; } = new();
+
     /// <summary>Taranarak/eklenerek bulunan oyunlar — Oyunlar sekmesinden başlatılır.</summary>
     public List<GameEntry> GameLibrary { get; set; } = new();
 
@@ -51,6 +173,9 @@ public sealed class PadShellConfig
 
     /// <summary>İlk çalıştırmada Steam "Desktop Configuration" uyarısı gösterilsin mi?</summary>
     public bool ShowSteamWarningOnStartup { get; set; } = true;
+
+    /// <summary>İlk açılış tanıtımı (hoş geldin) gösterildi mi?</summary>
+    public bool WelcomeShown { get; set; }
 
     /// <summary>Kontrolcü buton sembolleri: "Auto" (bağlı kola göre), "Xbox" veya "PlayStation".</summary>
     public string ButtonSymbols { get; set; } = "Auto";
@@ -176,6 +301,8 @@ public sealed class ConfigManager
     {
         Config.ProcessModeOverrides = new Dictionary<string, string>(
             Config.ProcessModeOverrides, StringComparer.OrdinalIgnoreCase);
+        Config.Steering.Games = new Dictionary<string, SteeringProfile>(
+            Config.Steering.Games, StringComparer.OrdinalIgnoreCase);
         Config.Profiles = new Dictionary<string, ProfileSettings>(
             Config.Profiles, StringComparer.OrdinalIgnoreCase);
 
